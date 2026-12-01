@@ -92,11 +92,11 @@
   #uyari.gelgit{color:#aef3ea;}
   #vinyet{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .4s;
           background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(190,40,40,.55) 100%);}
-  #yetenekBtn{position:absolute;right:14px;bottom:90px;z-index:11;display:none;font:inherit;
+  #yetenekBtn,#bekciBtn{position:absolute;right:14px;bottom:90px;z-index:11;display:none;font:inherit;
               background:rgba(14,39,54,.92);border:2px solid var(--cizgi);color:var(--kirec);
               border-radius:12px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;}
-  #yetenekBtn:disabled{opacity:.45;cursor:not-allowed;}
-  #yetenekBtn.hedefleme{border-color:var(--altin);}
+  #yetenekBtn:disabled,#bekciBtn:disabled{opacity:.45;cursor:not-allowed;}
+  #yetenekBtn.hedefleme,#bekciBtn.hedefleme{border-color:var(--altin);}
 
   /* ---------- Paneller ---------- */
   .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
@@ -108,7 +108,7 @@
          text-align:center;box-shadow:0 22px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);}
   .panel h1,.panel h2,.panel h3{margin:0 0 6px;font-weight:400;letter-spacing:.01em;font-family:"Lilita One",system-ui,sans-serif;}
   .panel{position:relative;}
-  .btn,#uyari,#dalgaBilgi .baslik b,.ganimet-kart b,#kuleMenu h3,#yetenekBtn .yazi b,.kule-btn .ad,#reisAd,.at-bilgi b{
+  .btn,#uyari,#dalgaBilgi .baslik b,.ganimet-kart b,#kuleMenu h3,#yetenekBtn .yazi b,.kule-btn .ad,#reisAd,.at-bilgi b,#bekciBtn .yazi b{
     font-family:"Lilita One",system-ui,sans-serif;font-weight:400;letter-spacing:.015em;}
   #uyari{letter-spacing:.02em;}
   .secim.kucuk button{font-size:12px;padding:5px 10px;}
@@ -184,21 +184,21 @@
 
   /* ---------- Kale Topu ---------- */
   #kuleDugmeleri{display:flex;gap:10px;justify-content:center;}
-  #yetenekBtn{display:none;align-items:center;gap:9px;text-align:left;padding:7px 14px 7px 7px;
+  #yetenekBtn,#bekciBtn{display:none;align-items:center;gap:9px;text-align:left;padding:7px 14px 7px 7px;
               border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.3);pointer-events:auto;
               right:10px;bottom:calc(100% + 4px);}
-  #yetenekBtn .halka{width:40px;height:40px;border-radius:50%;flex:none;position:relative;
+  #yetenekBtn .halka,#bekciBtn .halka{width:40px;height:40px;border-radius:50%;flex:none;position:relative;
               background:conic-gradient(var(--altin) var(--dolu,360deg), rgba(255,255,255,.14) 0);}
-  #yetenekBtn .halka svg{position:absolute;inset:4px;width:32px;height:32px;border-radius:50%;
+  #yetenekBtn .halka svg,#bekciBtn .halka svg{position:absolute;inset:4px;width:32px;height:32px;border-radius:50%;
               background:var(--murekkep);padding:4px;box-sizing:border-box;}
-  #yetenekBtn .yazi{display:flex;flex-direction:column;line-height:1.15;}
-  #yetenekBtn .yazi b{font-size:14px;}
-  #yetenekBtn .yazi span{font-size:11px;font-weight:600;opacity:.7;}
-  #yetenekBtn:disabled{opacity:.75;}
-  #yetenekBtn.hazir{border-color:var(--altin);}
-  #yetenekBtn.hazir .yazi span{color:var(--altin);opacity:1;}
-  #yetenekBtn.hedefleme{background:var(--altin);color:var(--kontur);}
-  #yetenekBtn.hedefleme .yazi span{color:var(--kontur);}
+  #yetenekBtn .yazi,#bekciBtn .yazi{display:flex;flex-direction:column;line-height:1.15;}
+  #yetenekBtn .yazi b,#bekciBtn .yazi b{font-size:14px;}
+  #yetenekBtn .yazi span,#bekciBtn .yazi span{font-size:11px;font-weight:600;opacity:.7;}
+  #yetenekBtn:disabled,#bekciBtn:disabled{opacity:.75;}
+  #yetenekBtn.hazir,#bekciBtn.hazir{border-color:var(--altin);}
+  #yetenekBtn.hazir .yazi span,#bekciBtn.hazir .yazi span{color:var(--altin);opacity:1;}
+  #yetenekBtn.hedefleme,#bekciBtn.hedefleme{background:var(--altin);color:var(--kontur);}
+  #yetenekBtn.hedefleme .yazi span,#bekciBtn.hedefleme .yazi span{color:var(--kontur);}
 
   /* ---------- Kule kartı (oyunu durdurmayan küçük panel) ---------- */
   #kuleMenu{position:absolute;z-index:15;width:236px;box-sizing:border-box;padding:12px 14px 14px;
@@ -301,17 +301,17 @@
      kayıkları ve açık deniz kaidelerini örtüyordu */
   @media (min-width:981px){
     #kulePanel{justify-content:flex-start;align-items:center;padding-left:14px;}
-    #yetenekBtn{position:static;margin-left:4px;}
+    #yetenekBtn,#bekciBtn{position:static;margin-left:4px;}
     /* 4+ silah açılınca düğmeler daralır (simge üstte, fiyat altta) ki deniz yolunu örtmesin */
     #kulePanel.sikisik .kule-btn{flex-direction:column;gap:2px;padding:5px 7px 4px;}
     #kulePanel.sikisik .kule-btn .ad{display:none;}
-    #kulePanel.sikisik #yetenekBtn .yazi{display:none;}
-    #kulePanel.sikisik #yetenekBtn{padding:7px;}
+    #kulePanel.sikisik #yetenekBtn .yazi,#kulePanel.sikisik #bekciBtn .yazi{display:none;}
+    #kulePanel.sikisik #yetenekBtn,#kulePanel.sikisik #bekciBtn{padding:7px;}
     #kulePanel.sag{justify-content:flex-end;padding-right:14px;}
   }
   @media (max-width:760px){
     .dugme{width:32px;height:32px;} #hizBtn{padding:0 10px;font-size:13px;}
-    #yetenekBtn .yazi span{display:none;}
+    #yetenekBtn .yazi span,#bekciBtn .yazi span{display:none;}
     .cip{font-size:13px;padding:5px 10px 5px 7px;gap:5px;}
     .cip small{display:none;}
     .ikon{width:15px;height:15px;}
@@ -329,7 +329,7 @@
     #kuleDugmeleri{flex:1 1 auto;gap:6px;}
     #dalgaBilgi{top:auto;bottom:74px;gap:6px;padding-left:10px;}
     #dalgaBilgi .baslik span{display:none;}
-    #yetenekBtn{bottom:calc(100% + 56px);}
+    #yetenekBtn,#bekciBtn{bottom:calc(100% + 56px);}
   }
   /* Yatay telefon: kule düğmeleri sol kenarda dikey sütun, top sağ alt köşede — harita açık kalır */
   @media (orientation:landscape) and (max-height:500px){
@@ -339,10 +339,18 @@
     .kule-btn{padding:3px 8px 3px 3px;gap:5px;}
     .kule-btn .ad{display:none;}
     .kule-btn canvas{width:36px;height:36px;}
-    #yetenekBtn{position:fixed;right:max(8px, env(safe-area-inset-right));bottom:8px;padding:5px;}
-    #yetenekBtn .yazi{display:none;}
+    #yetenekBtn,#bekciBtn{position:fixed;right:max(8px, env(safe-area-inset-right));bottom:8px;padding:5px;}
+    #yetenekBtn .yazi,#bekciBtn .yazi{display:none;}
   }
   @media (prefers-reduced-motion:reduce){ .kule-btn,#uyari{transition:none;} }
+  /* Gelgit Bekçisi (prototip): turkuaz halka; tek başına durduğu düzenlerde topun üstüne/yanına yerleşir */
+  #bekciBtn .halka{background:conic-gradient(#5fd0c4 var(--dolu,360deg), rgba(255,255,255,.14) 0);}
+  #bekciBtn.hazir{border-color:#5fd0c4;} #bekciBtn.hazir .yazi span{color:#aef3ea;}
+  #bekciBtn.guclu{border-color:#aef3ea;box-shadow:0 0 0 3px rgba(95,208,196,.35),0 4px 12px rgba(0,0,0,.3);}
+  #bekciBtn{bottom:calc(100% + 58px);}
+  @media (min-width:981px){ #bekciBtn{margin-left:4px;} }
+  @media (max-width:440px){ #bekciBtn{bottom:calc(100% + 110px);} }
+  @media (orientation:landscape) and (max-height:500px){ #bekciBtn{bottom:64px;} }
 </style>
 </head>
 <body>
@@ -355,6 +363,7 @@
   <symbol id="i-oynat" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-ses" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path class="ses-dalga" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="ses-carpi" d="M16 9.500l5 5M21 9.500l-5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
   <symbol id="i-top" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.500" fill="#9aa0a8" stroke="#2a1c17" stroke-width="1.8"/><path d="M8.200 10.200a4.600 4.600 0 0 1 3-1.700" stroke="#eef1f4" stroke-width="1.600" fill="none" stroke-linecap="round"/><path d="M15.500 6.500l2.200-2.800" stroke="#2a1c17" stroke-width="2" stroke-linecap="round"/><path d="M18.600 2.200l.5 1.600 1.600.5-1.600.5-.5 1.600-.5-1.600-1.600-.5 1.600-.5z" fill="#f2c14e" stroke="#2a1c17" stroke-width=".8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bekci" viewBox="0 0 24 24"><path d="M2.5 16.5c2.2-2.6 4.4-2.6 6.6 0s4.4 2.6 6.6 0 4.400-2.600 5.800-.6" stroke="#2a1c17" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M2.5 16.5c2.2-2.6 4.4-2.6 6.6 0s4.4 2.6 6.6 0 4.400-2.600 5.800-.6" stroke="#5fd0c4" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M12 14V3.5M8.5 7V3.5h7V7" stroke="#2a1c17" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 14V3.5M8.5 7V3.5h7V7" stroke="#e6dac6" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20.5c2.200-1.800 4.400-1.800 6.600 0s4.400 1.800 6.600 0 4.400-1.800 5.800-.4" stroke="#8fe0d8" stroke-width="1.5" fill="none" stroke-linecap="round"/></symbol>
   <symbol id="i-yildiz" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="#f2c14e" stroke="#2a1c17" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.300 8.800l1.500-3" stroke="#fff3c4" stroke-width="1.400" fill="none" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -395,6 +404,7 @@
   <div id="kulePanel">
     <div id="kuleDugmeleri"></div>
     <button id="yetenekBtn"><span class="halka"><svg><use href="#i-top"/></svg></span><span class="yazi"><b id="ytAd" data-i18n="top.ad">Kale Topu</b><span id="ytAlt">hazır</span></span></button>
+    <button id="bekciBtn"><span class="halka"><svg><use href="#i-bekci"/></svg></span><span class="yazi"><b id="bkAd">Dalga Çağır</b><span id="bkAlt">hazır</span></span></button>
   </div>
 
   <div id="menuOverlay" class="overlay">
@@ -522,6 +532,11 @@ const METIN = {
     "d.bitti": (n, s) => "Dalga " + n + " bitti · " + s + " korsan sızdı",
     "top.ad": "Kale Topu", "top.hedef": "hedef seç", "top.hazir": "hazır · Q", "top.sn": (n) => n + " sn",
     "top.sec": "Topun düşeceği yeri seç!",
+    "bk.ad": "Dalga Çağır", "bk.hazir": "hazır · E", "bk.guclu": "büyük dalga · E", "bk.olu": (n) => "Bekçi " + n + " sn",
+    "bk.dustu": (n) => "Bekçi düştü! " + n + " sn sonra döner", "bk.dondu": "Bekçi geri döndü",
+    "bk.su": "Su yükseliyor! Bekçi'yi karaya çek", "bk.sec": "Bekçi seçildi: gideceği yere dokun", "bk.buyuk": "Büyük dalga!",
+    "bk.ipucu": "Gelgit Bekçisi: yürüt (WASD / sağ tık), E ile dalga çağır",
+    "bk.ipucuDokun": "Gelgit Bekçisi: önce ona, sonra gideceği yere dokun",
     "y.dolu": "Kaide dolu!", "y.altin": "Yetersiz altın!", "y.deniz": "Denizde yalnız taş kaidelere kurulur!",
     "y.yol": "Yola kule kurulamaz!", "y.kaide": "Kaideye çok yakın!", "y.yakin": "Çok yakın!",
     "y.indirim": (n) => "-%" + n,
@@ -623,6 +638,11 @@ const METIN = {
     "d.bitti": (n, s) => "Wave " + n + " cleared · " + s + " " + coğul(s, "pirate", "pirates") + " got through",
     "top.ad": "Castle Cannon", "top.hedef": "pick a target", "top.hazir": "ready · Q", "top.sn": (n) => n + " s",
     "top.sec": "Pick where the cannonball lands!",
+    "bk.ad": "Call the Wave", "bk.hazir": "ready · E", "bk.guclu": "big wave · E", "bk.olu": (n) => "Warden " + n + " s",
+    "bk.dustu": (n) => "The Warden fell! Back in " + n + " s", "bk.dondu": "The Warden is back",
+    "bk.su": "Tide rising! Pull the Warden ashore", "bk.sec": "Warden selected: tap where to go", "bk.buyuk": "Big wave!",
+    "bk.ipucu": "Tide Warden: move (WASD / right-click), E calls the wave",
+    "bk.ipucuDokun": "Tide Warden: tap him, then tap where to go",
     "y.dolu": "Pillar taken!", "y.altin": "Not enough gold!", "y.deniz": "At sea you can only build on stone pillars!",
     "y.yol": "You can't build on the road!", "y.kaide": "Too close to a pillar!", "y.yakin": "Too close!",
     "y.indirim": (n) => "-" + n + "%",
@@ -1525,6 +1545,9 @@ const SES = (function(){
     tik:      [40,  ()=>{ ton("sine", 620, 620, 0.04, 0.045); }],
     alev:     [140, ()=>{ hisirti("bandpass", 900, 2400, 0.22, 0.07, 0, 0.04, 0.6); }],
     mizrakAt: [120, ()=>{ ton("triangle", 240, 90, 0.12, 0.2); hisirti("bandpass", 3000, 1200, 0.09, 0.12, 0, 0.002, 1.2); }],
+    kilic:    [90,  ()=>{ hisirti("bandpass", 3400, 1500, 0.06, 0.07, 0, 0.002, 2); ton("triangle", 900, 620, 0.05, 0.035); }],
+    dalga:    [600, ()=>{ hisirti("lowpass", 220, 1900, 0.45, 0.34, 0, 0.12); hisirti("lowpass", 1800, 140, 0.9, 0.26, 0.38, 0.05);
+                          ton("sine", 95, 42, 0.6, 0.3); }],
     gok:      [2000,()=>{ hisirti("lowpass", 900, 60, 2.2, 0.5, 0.15, 0.05); ton("sine", 60, 34, 1.6, 0.4, 0.15, 0.03); }]
   };
   function cal(ad){
@@ -2043,6 +2066,7 @@ const SES = (function(){
                   can: MOD.kahraman.canDeger || 120, maxCan: MOD.kahraman.canDeger || 120,
                   sayac: 0, secili: false, oluSayac: 0};
     }
+    bekciKur();
   }
 
   function yetenekMetniGuncelle(){
@@ -2187,6 +2211,275 @@ const SES = (function(){
       }
     }
   }
+
+  /* ---------- GELGİT BEKÇİSİ (prototip) — adreste ?kahraman ile açılır ----------
+     Kumsalda ve karada yürür, yakındaki düşmanla dövüşür, en çok iki kara düşmanını yerinde tutar.
+     Dalga Çağır (E): çevresindeki düşmanları geri iter, sersemletir, hasar verir.
+     Suya yakınken dalga büyür (yüksek suda kıyı yakın: güçlü dalga kolay, ama kumsal tehlikeli).
+     Su yükselirken kumsalda kalırsa dalgaya kapılır: karaya sürüklenir, yavaşlar, yıpranır. */
+  let BEKCI_ACIK = false;
+  try { BEKCI_ACIK = /[?&#]kahraman/i.test(location.search + location.hash) || localStorage.getItem("gelgitKalesi.kahraman") === "1"; } catch(e){}
+  const BK = {hiz: 118, can: 260, menzil: 62, hasar: 22, atis: 0.6, tutma: 2, tutmaMesafe: 24, yenilenme: 14, dogus: 8,
+              dalgaBekleme: 16, dalgaIlk: 4, dalgaYaricap: 115, dalgaHasar: 45, itme: 75, sersem: 1.1, suyaYakin: 70, guclu: 1.6,
+              kapilma: 85, suHasari: 0.07};
+  const BK_PELERIN = ["#8fe0d8", "#2f9c97", "#1b5f62"], BK_BRONZ = ["#f0c27a", "#c98a3c", "#7a4f1e"];
+  let bekci = null;
+  const bekciTus = {w: false, a: false, s: false, d: false};
+  function bekciDogus(){ return {x: KALE.x - 98, y: KALE.y + 18}; }
+  function bekciGecilir(x, y){ return x > 16 && x < REF_W - 16 && y > 70 && y < REF_H - 14 && !sularAltindaMi(x, y); }
+  function bekciSuyaYakin(){ return !!bekci && (suCizgisiY(bekci.x) - bekci.y < BK.suyaYakin); }
+  function bekciKur(){
+    const btn = document.getElementById("bekciBtn");
+    for (const k in bekciTus) bekciTus[k] = false;
+    if (!BEKCI_ACIK){ bekci = null; btn.style.display = "none"; return; }
+    const d = bekciDogus();
+    bekci = {x: d.x, y: d.y, ox: d.x, oy: d.y, hedef: null, can: BK.can, maxCan: BK.can, sayac: 0, oluSayac: 0,
+             dalgaKalan: BK.dalgaIlk, secili: false, yon: -1, adim: 0, vurus: 0, savas: 0, islak: 0,
+             uyarildi: false, hazirdi: false, yuruyor: false, ipucu: bolge === 1 ? 2.5 : 0};
+    btn.style.display = "flex";
+    bekciMetni();
+  }
+  function bekciMetni(){
+    if (!bekci) return;
+    const btn = document.getElementById("bekciBtn"), b = bekci;
+    const olu = b.oluSayac > 0, hazir = !olu && b.dalgaKalan <= 0;
+    yaz(document.getElementById("bkAd"), tx("bk.ad"));
+    yaz(document.getElementById("bkAlt"), olu ? tx("bk.olu", Math.ceil(b.oluSayac)) :
+        (hazir ? (bekciSuyaYakin() ? tx("bk.guclu") : tx("bk.hazir")) : tx("top.sn", Math.ceil(b.dalgaKalan))));
+    stil(btn.firstElementChild, "--dolu", Math.round((1 - Math.max(0, b.dalgaKalan) / BK.dalgaBekleme) * 360) + "deg");
+    if (btn.disabled !== !hazir) btn.disabled = !hazir;
+    btn.classList.toggle("hazir", hazir);
+    btn.classList.toggle("guclu", hazir && bekciSuyaYakin());
+    if (hazir && !b.hazirdi && asama === "oyunda") SES.cal("hazir");
+    b.hazirdi = hazir;
+  }
+  function bekciOldu(){
+    const b = bekci;
+    b.can = 0; b.oluSayac = BK.dogus; b.secili = false; b.hedef = null;
+    patlamaEkle(b.x, b.y - 8, BK_PELERIN[1], 14);
+    for (const d of dusmanlar) d.tutuldu = false;
+    uyariGoster(tx("bk.dustu", BK.dogus), 1800);
+  }
+  function bekciGuncelle(dt){
+    if (!bekci) return;
+    const b = bekci;
+    if (b.dalgaKalan > 0) b.dalgaKalan = Math.max(0, b.dalgaKalan - dt);
+    if (b.vurus > 0) b.vurus = Math.max(0, b.vurus - dt);
+    if (b.islak > 0) b.islak = Math.max(0, b.islak - dt);
+    if (b.oluSayac > 0){
+      b.oluSayac -= dt;
+      if (b.oluSayac <= 0){
+        const d = bekciDogus();
+        b.x = b.ox = d.x; b.y = b.oy = d.y; b.can = b.maxCan; b.oluSayac = 0;
+        kurulumEfekti(d.x, d.y); uyariGoster(tx("bk.dondu"), 1200);
+      }
+      bekciMetni(); return;
+    }
+    if (b.ipucu > 0){ b.ipucu -= dt; if (b.ipucu <= 0) uyariGoster(tx(matchMedia("(pointer:coarse)").matches ? "bk.ipucuDokun" : "bk.ipucu"), 3800); }
+    // Su yükselecek ve Bekçi kumsalda kalacaksa bir kez uyar
+    if (gecisKalan > 0 && suHedef > suSeviyesi){
+      if (!b.uyarildi && b.y > suCizgisiYSeviye(b.x, suHedef)){ b.uyarildi = true; uyariGoster(tx("bk.su"), 1800, "gelgit"); }
+    } else b.uyarildi = false;
+
+    const suda = sularAltindaMi(b.x, b.y);
+    // Hareket: klavye öncelikli; yoksa seçilen noktaya yürür. Su bastıysa yalnız karaya doğru adım atabilir.
+    let vx = (bekciTus.d ? 1 : 0) - (bekciTus.a ? 1 : 0), vy = (bekciTus.s ? 1 : 0) - (bekciTus.w ? 1 : 0);
+    if (vx || vy){ b.hedef = null; const u = Math.hypot(vx, vy); vx /= u; vy /= u; }
+    else if (b.hedef){
+      const dx = b.hedef.x - b.x, dy = b.hedef.y - b.y, u = Math.hypot(dx, dy);
+      if (u < 3) b.hedef = null; else { vx = dx / u; vy = dy / u; }
+    }
+    b.yuruyor = false;
+    if (vx || vy){
+      const h = BK.hiz * (suda || b.islak > 0 ? 0.55 : 1) * dt;
+      const gec = (x, y) => bekciGecilir(x, y) || (suda && y <= b.y);
+      const nx = b.x + vx * h, ny = b.y + vy * h;
+      if (gec(nx, ny)){ b.x = nx; b.y = ny; b.yuruyor = true; }
+      else if (Math.abs(vx) > 0.05 && gec(nx, b.y)){ b.x = nx; b.yuruyor = true; }      // kıyı boyunca kay
+      else if (Math.abs(vy) > 0.05 && gec(b.x, ny)){ b.y = ny; b.yuruyor = true; }
+      else b.hedef = null;
+      if (b.yuruyor){ b.adim += h; if (Math.abs(vx) > 0.2) b.yon = vx > 0 ? 1 : -1; }
+    }
+    if (suda){
+      // dalgaya kapıldı: karaya sürüklenir, yıpranır
+      b.y -= BK.kapilma * dt; b.islak = 0.6;
+      b.can -= b.maxCan * BK.suHasari * dt;
+      if (Math.random() < dt * 14) parcacikEkle("damla", b.x + rastgele(-8, 8), b.y, rastgele(-40, 40), rastgele(-120, -60), 0.5, rastgele(1.6, 2.6), null);
+      if (Math.random() < dt * 3) parcacikEkle("halka", b.x, b.y + 3, 0, 0, 0.6, rastgele(10, 16), SR.kopuk);
+    }
+
+    // Düşman tutma: en yakın kara düşmanları yerinde durur (reis iki kişilik yer kaplar)
+    for (const d of dusmanlar) d.tutuldu = false;
+    const yakin = [];
+    for (const d of dusmanlar){
+      if (d.tip.deniz || d.olu) continue;
+      const m = mesafe(b, d);
+      if (m < BK.tutmaMesafe + d.yaricap * 0.5) yakin.push([m, d]);
+    }
+    yakin.sort((p, q) => p[0] - q[0]);
+    let tutulan = 0, gelen = 0;
+    const kok = Math.sqrt(gucCarpani(Math.max(1, dalga)));
+    for (let i = 0; i < yakin.length && tutulan < BK.tutma; i++){
+      const d = yakin[i][1];
+      d.tutuldu = true; tutulan += d.tip.reis ? 2 : 1;
+      gelen += (d.tip.reis ? 34 : (d.tip.agir ? 13 : 8)) * kok;
+    }
+    // Saldırı: menzildeki en yakın düşman (kıyıya yanaşan kayıklar dahil)
+    b.sayac -= dt;
+    let hedef = null, en = BK.menzil;
+    for (const d of dusmanlar){ const m = mesafe(b, d) - d.yaricap * 0.4; if (m < en){ en = m; hedef = d; } }
+    if (hedef){ b.savas = 1.5; if (!b.yuruyor && Math.abs(hedef.x - b.x) > 2) b.yon = hedef.x > b.x ? 1 : -1; }
+    else if (b.savas > 0) b.savas -= dt;
+    if (hedef && b.sayac <= 0){
+      b.sayac = BK.atis; b.vurus = 0.22;
+      const hx = hedef.x, hy = hedef.y - 8;
+      hasarVer(hedef, BK.hasar * gucCarpani(Math.max(1, dalga)), 0, false, null);
+      for (let i = 0; i < 4; i++) parcacikEkle("kivilcim", hx, hy, rastgele(-90, 90), rastgele(-110, -30), 0.22, 1.5, "#dff7f4");
+      SES.cal("kilic");
+    }
+    if (gelen > 0) b.can -= gelen * dt;
+    else if (b.savas <= 0 && !suda) b.can = Math.min(b.maxCan, b.can + BK.yenilenme * dt);
+    if (b.can <= 0) bekciOldu();
+    bekciMetni();
+  }
+  function bekciDalga(){
+    const b = bekci;
+    if (!b || asama !== "oyunda" || duraklatildi || b.oluSayac > 0 || b.dalgaKalan > 0) return false;
+    const guclu = bekciSuyaYakin(), carpan = guclu ? BK.guclu : 1;
+    const yc = BK.dalgaYaricap * (guclu ? 1.3 : 1);
+    const hs = BK.dalgaHasar * gucCarpani(Math.max(1, dalga)) * carpan;
+    for (let i = dusmanlar.length - 1; i >= 0; i--){
+      const d = dusmanlar[i];
+      if (mesafe(b, d) > yc) continue;
+      d.mesafe = Math.max(0, d.mesafe - BK.itme * carpan * (d.tip.deniz ? 1.5 : 1) * (d.tip.reis ? 0.35 : 1));
+      d.sersem = Math.max(d.sersem || 0, d.tip.reis ? 0.35 : BK.sersem);
+      hasarVer(d, hs, 0, false, null);
+    }
+    b.dalgaKalan = BK.dalgaBekleme; b.vurus = 0.35;
+    parcacikEkle("halka", b.x, b.y, 0, 0, 0.7, yc, SR.kopuk);
+    parcacikEkle("halka", b.x, b.y, 0, 0, 0.5, yc * 0.75, "#8fe0d8");
+    parcacikEkle("halka", b.x, b.y, 0, 0, 0.35, yc * 0.45, "#ffffff");
+    parcacikEkle("parlama", b.x, b.y - 10, 0, 0, 0.3, 40, "#e6fbf6");
+    for (let i = 0; i < 26; i++){
+      const a = i / 26 * TAM, h = rastgele(0.55, 1) * yc * 2.2;
+      parcacikEkle("damla", b.x + Math.cos(a) * 14, b.y + Math.sin(a) * 6, Math.cos(a) * h * 0.5, Math.sin(a) * h * 0.3 - rastgele(80, 160),
+                   rastgele(0.5, 0.8), rastgele(2, 3.6), null);
+    }
+    ekranSarsinti = Math.min(1, ekranSarsinti + (guclu ? 0.5 : 0.3));
+    if (guclu) yaziEkle(b.x, b.y - 46, tx("bk.buyuk"), "#aef3ea");
+    SES.cal("dalga");
+    bekciMetni();
+    return true;
+  }
+  function bekciGit(p){
+    if (!bekci || bekci.oluSayac > 0) return false;
+    let x = Math.max(20, Math.min(REF_W - 20, p.x)), y = Math.max(74, Math.min(REF_H - 18, p.y));
+    if (sularAltindaMi(x, y)) y = suCizgisiY(x) - 6;      // suya dokunulduysa kıyıda durur
+    bekci.hedef = {x: x, y: y}; bekci.secili = false;
+    parcacikEkle("halka", x, y, 0, 0, 0.4, 12, "#aef3ea");
+    SES.cal("tik");
+    return true;
+  }
+  // Harita dokunuşu: Bekçi'ye dokun → seç; seçiliyken dokun → oraya yürü
+  function bekciDokun(p){
+    if (!bekci || bekci.oluSayac > 0) return false;
+    if (mesafe(p, {x: bekci.x, y: bekci.y - 12}) < 28){
+      bekci.secili = !bekci.secili;
+      if (bekci.secili){ kuleMenusuKapat(); uyariGoster(tx("bk.sec"), 1400); }
+      SES.cal("tik");
+      return true;
+    }
+    if (bekci.secili) return bekciGit(p);
+    return false;
+  }
+  function bekciCiz(c, b, x, y, t){
+    // seçim halkası, hedef işareti, dalga menzili (hazırken)
+    if (b.hedef){
+      c.save(); c.strokeStyle = "rgba(174,243,234,.9)"; c.lineWidth = 2; c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(x, y); c.lineTo(b.hedef.x, b.hedef.y); c.stroke(); c.setLineDash([]);
+      c.beginPath(); c.ellipse(b.hedef.x, b.hedef.y, 7, 3.5, 0, 0, TAM); c.stroke(); c.restore();
+    }
+    if (b.dalgaKalan <= 0){
+      const g = bekciSuyaYakin(), yc = BK.dalgaYaricap * (g ? 1.3 : 1);
+      c.save(); c.globalAlpha = 0.35 + 0.15 * Math.sin(t * 4);
+      c.strokeStyle = g ? "#8fe0d8" : "rgba(244,251,246,.7)"; c.lineWidth = g ? 2.4 : 1.6; c.setLineDash([10, 8]);
+      c.beginPath(); c.ellipse(x, y, yc, yc * 0.55, 0, 0, TAM); c.stroke(); c.restore();
+    }
+    if (b.secili){
+      c.save(); c.strokeStyle = SR.altin; c.lineWidth = 2.4;
+      c.beginPath(); c.ellipse(x, y + 2, 17 + Math.sin(t * 6) * 1.5, 7, 0, 0, TAM); c.stroke(); c.restore();
+    }
+    SANAT.golge(c, x, y + 1, 11, 4.5, 0.3);
+    const f = b.adim / 6.5, sal = b.yuruyor ? Math.sin(f) : 0, zip = b.yuruyor ? Math.abs(Math.cos(f)) * 1.3 : 0;
+    const it = b.vurus > 0 ? Math.sin((1 - b.vurus / 0.22) * Math.PI) : 0;   // mızrak dürtüşü
+    c.save(); c.translate(x, y); c.scale(b.yon * 1.55, 1.55);
+    if (b.islak > 0){ c.globalAlpha = 0.85; }
+    const bac = (x0, x1, renk) => {
+      c.lineCap = "round"; c.strokeStyle = K; c.lineWidth = 4.8; c.beginPath(); c.moveTo(x0, 2); c.lineTo(x1, 10.5); c.stroke();
+      c.strokeStyle = renk; c.lineWidth = 2.8; c.stroke();
+      c.fillStyle = K; c.beginPath(); c.ellipse(x1 + 1, 11, 2.6, 1.6, 0, 0, TAM); c.fill();
+    };
+    bac(-2.5, -2.5 - sal * 3.4, BK_BRONZ[2]); bac(2.5, 2.5 + sal * 3.4, BK_BRONZ[1]);
+    c.translate(0, -zip);
+    // pelerin (arkada, rüzgârda dalgalanır)
+    const dal = Math.sin(t * 5 + b.x * 0.05) * 1.6 + (b.yuruyor ? 2 : 0);
+    c.beginPath(); c.moveTo(-3, -9); c.quadraticCurveTo(-11 - dal, -2, -10 - dal * 1.4, 7); c.lineTo(-2, 5); c.closePath();
+    SANAT.boya(c, SANAT.yatayGradyan(c, -12, -2, BK_PELERIN), 1.5);
+    // gövde: bronz zırh, turkuaz kuşak
+    c.beginPath(); c.moveTo(-6, 4); c.lineTo(6, 4); c.lineTo(5.2, -7); c.quadraticCurveTo(0, -9.5, -5.2, -7); c.closePath();
+    SANAT.boya(c, SANAT.yatayGradyan(c, -6, 6, BK_BRONZ), 1.8);
+    c.beginPath(); c.rect(-6, 0.4, 12, 3); SANAT.boya(c, BK_PELERIN[1], 0);
+    // mızrak (üç dişli), dürtüşte öne uzanır
+    c.save(); c.translate(3.5 + it * 5, -3); c.rotate(0.35 - it * 0.55);
+    SANAT.kalas(c, 0, 10, 0, -22, 1.6, SR.ahsap);
+    c.strokeStyle = K; c.lineWidth = 3.2; c.lineCap = "round";
+    c.beginPath(); c.moveTo(-3.5, -27); c.lineTo(-3.5, -22); c.lineTo(3.5, -22); c.lineTo(3.5, -27); c.moveTo(0, -22); c.lineTo(0, -29); c.stroke();
+    c.strokeStyle = SR.demir[0]; c.lineWidth = 1.6; c.stroke();
+    c.restore();
+    // baş ve sorguçlu miğfer
+    c.beginPath(); c.arc(0.5, -12, 5, 0, TAM); SANAT.boya(c, SR.ten[1], 1.6);
+    c.beginPath(); c.arc(0.5, -12.6, 5.4, Math.PI + 0.05, TAM - 0.05); c.lineTo(6, -11.4); c.lineTo(-5, -11.4); c.closePath();
+    SANAT.boya(c, BK_BRONZ[1], 1.4);
+    c.beginPath(); c.moveTo(-2.5, -17.5); c.quadraticCurveTo(-8, -21 + dal * 0.4, -10, -15 + dal * 0.5); c.quadraticCurveTo(-6, -17, -1, -16.5); c.closePath();
+    SANAT.boya(c, BK_PELERIN[1], 1.2);
+    c.fillStyle = K; c.beginPath(); c.arc(3.2, -11, 0.95, 0, TAM); c.fill();
+    c.restore();
+    if (sularAltindaMi(b.x, b.y)){            // suya gömülü: bacaklar su altında kalır
+      c.save(); c.globalAlpha = 0.7; c.fillStyle = "#6fd3cf";
+      c.beginPath(); c.ellipse(x, y + 4, 17, 8, 0, 0, TAM); c.fill();
+      c.globalAlpha = 0.9; c.strokeStyle = SR.kopuk; c.lineWidth = 1.6;
+      c.beginPath(); c.ellipse(x, y + 1, 14 + Math.sin(t * 7) * 1.5, 5, 0, Math.PI * 1.05, Math.PI * 1.95, true); c.stroke(); c.restore();
+    }
+    // can barı (turkuaz: oyuncunun birimi)
+    const g = 30, by = y - 52, o = Math.max(0, b.can / b.maxCan);
+    c.fillStyle = "rgba(42,28,23,.75)";
+    c.beginPath(); c.roundRect ? c.roundRect(x - g/2 - 1.5, by - 1.5, g + 3, 7, 3.5) : c.rect(x - g/2 - 1.5, by - 1.5, g + 3, 7); c.fill();
+    c.fillStyle = o > 0.35 ? "#5fd0c4" : "#e2574c"; c.fillRect(x - g/2, by, g * o, 4);
+    c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(x - g/2, by, g * o, 1.4);
+  }
+  function bekciSayacCiz(c){
+    if (!bekci || bekci.oluSayac <= 0) return;
+    const d = bekciDogus();
+    c.save();
+    c.fillStyle = "rgba(14,39,54,.8)"; c.beginPath(); c.arc(d.x, d.y - 14, 14, 0, TAM); c.fill();
+    c.strokeStyle = "#5fd0c4"; c.lineWidth = 2.5;
+    c.beginPath(); c.arc(d.x, d.y - 14, 14, -Math.PI / 2, -Math.PI / 2 + TAM * (1 - bekci.oluSayac / BK.dogus)); c.stroke();
+    c.fillStyle = "#aef3ea"; c.font = "700 13px Poppins, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(String(Math.ceil(bekci.oluSayac)), d.x, d.y - 13);
+    c.restore();
+  }
+  document.getElementById("bekciBtn").addEventListener("click", (e)=>{ e.stopPropagation(); bekciDalga(); });
+  (function(){
+    const HARITA = {w: "w", arrowup: "w", a: "a", arrowleft: "a", s: "s", arrowdown: "s", d: "d", arrowright: "d"};
+    window.addEventListener("keydown", (e)=>{
+      if (!bekci || e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = HARITA[e.key.toLowerCase()];
+      if (k && asama === "oyunda"){ bekciTus[k] = true; bekci.secili = false; e.preventDefault(); }
+      else if (e.key.toLowerCase() === "e" && !e.repeat) bekciDalga();
+    });
+    window.addEventListener("keyup", (e)=>{ const k = HARITA[e.key.toLowerCase()]; if (k) bekciTus[k] = false; });
+    window.addEventListener("blur", ()=>{ for (const k in bekciTus) bekciTus[k] = false; });
+  })();
 
   // ---------- Kayıt: bölge başı kontrol noktası ----------
   function kayitYaz(){ try { depoYaz("gelgitKalesi.sefer", JSON.stringify(kontrol)); } catch(e){} }
@@ -2805,6 +3098,7 @@ const SES = (function(){
         return;
       }
     }
+    if (bekciDokun(p)) return;
     if (kahraman && kahraman.oluSayac <= 0){
       if (mesafe(p, kahraman) < 26){
         kahraman.secili = !kahraman.secili;
@@ -2853,6 +3147,7 @@ const SES = (function(){
   canvas.addEventListener("contextmenu", (e)=>{
     e.preventDefault();
     if (yetenek && yetenek.hedefleme){ yetenekSec(); return; }
+    if (bekci && asama === "oyunda" && bekciGit(olayNoktasi(e))){ kuleMenusuKapat(); return; }
     kuleMenusuKapat();
   });
   canvas.addEventListener("touchstart", haritayaDokun, {passive:false});
@@ -3101,7 +3396,7 @@ const SES = (function(){
         if (d.yanmaSayac >= 0.5){ d.yanmaSayac = 0; hasarVer(d, d.yanmaDps * 0.5, 0, true, d.yanmaKule); if (d.olu) continue; }
       }
       if (d.sersem > 0) d.sersem -= dt;                    // çanla sersemlemiş: yerinde sayar
-      else d.mesafe += d.hiz * d.yavaslama * dt;
+      else if (!d.tutuldu) d.mesafe += d.hiz * d.yavaslama * dt;   // Bekçi'nin tuttuğu düşman yerinde dövüşür
       const n = rotaNoktasi(d.rota, d.mesafe);
       d.x=n.x; d.y=n.y; d.aci=n.aci;
       const cx = Math.cos(n.aci);
@@ -3221,6 +3516,7 @@ const SES = (function(){
       if (y.yas>=y.omur) yaziEfektleri.splice(i,1);
     }
     modulleriGuncelle(dt);
+    bekciGuncelle(dt);
     if (T.guncelle) { try { T.guncelle(dt, zaman, {dusmanlar,kuleler,dalga}); } catch(e){} }
   }
 
@@ -4833,16 +5129,22 @@ const SES = (function(){
       d._y = d._iy + 10; d._tur = 1; sahneListesi.push(d);
     }
     for (const m of MENDIREKLER){ m._y = m.y + 1; m._tur = 3; sahneListesi.push(m); }
+    if (bekci && bekci.oluSayac <= 0){
+      bekci._ix = bekci.ox + (bekci.x - bekci.ox) * alfa; bekci._iy = bekci.oy + (bekci.y - bekci.oy) * alfa;
+      bekci._y = bekci._iy + 10; bekci._tur = 4; sahneListesi.push(bekci);
+    }
     sahneListesi.push(KALE_NESNE);
     sahneListesi.sort(yKarsilastir);
     for (const n of sahneListesi){
       if (n._tur === 0) kuleCiz(ctx, n, t);
       else if (n._tur === 1) dusmanCiz(ctx, n, n._ix, n._iy, t);
       else if (n._tur === 3) mendirekCiz(ctx, n, t);
+      else if (n._tur === 4) bekciCiz(ctx, n, n._ix, n._iy, t);
       else kaleCiz(ctx, t);
     }
 
     modulleriCiz(ctx, t);
+    bekciSayacCiz(ctx);
     for (const m of mermiler){
       const x = (m.ox !== undefined) ? m.ox + (m.x - m.ox) * alfa : m.x;
       const y = (m.oy !== undefined) ? m.oy + (m.y - m.oy) * alfa : m.y;
@@ -4973,6 +5275,7 @@ const SES = (function(){
   function oncekiKaydet(){
     for (const d of dusmanlar){ d.ox = d.x; d.oy = d.y; }
     for (const m of mermiler){ m.ox = m.x; m.oy = m.y; }
+    if (bekci){ bekci.ox = bekci.x; bekci.oy = bekci.y; }
   }
   let kareKilidi = false;            // yalnız test/video kaydı: zaman sadece GELGIT_TEST.ilerlet ile akar
   function dongu(su){
@@ -5103,7 +5406,18 @@ const SES = (function(){
     topAt: function(x, y){ if (!yetenek || yetenek.kalan > 0 || asama !== "oyunda") return false; yetenekUygula({x: x, y: y}); return true; },
     hiz: function(h){ hizAyarla(h); return oyunHizi; },
     ozet: function(){ return {oldurulen: oldurulen, kusursuz: kusursuzSayisi, erkenAltin: erkenAltin, enIyi: enIyiSkor}; },
-    kuleler: function(){ return kuleler.map(k => ({x: k.x, y: k.y, tip: k.tip.ad, seviye: k.seviye, batik: k.batik, kaide: !!k.mendirek})); }
+    kuleler: function(){ return kuleler.map(k => ({x: k.x, y: k.y, tip: k.tip.ad, seviye: k.seviye, batik: k.batik, kaide: !!k.mendirek})); },
+    // Gelgit Bekçisi (prototip)
+    bekci: function(){ return bekci ? {x: bekci.x, y: bekci.y, can: bekci.can, maxCan: bekci.maxCan, olu: bekci.oluSayac > 0,
+                                        dalgaKalan: bekci.dalgaKalan, suda: sularAltindaMi(bekci.x, bekci.y), guclu: bekciSuyaYakin(),
+                                        tutulan: dusmanlar.filter(d => d.tutuldu).length} : null; },
+    bekciGit: function(x, y){ return bekciGit({x: x, y: y}); },
+    bekciKoy: function(x, y){ if (!bekci) return false; bekci.x = bekci.ox = x; bekci.y = bekci.oy = y; bekci.hedef = null; return true; },
+    bekciDalga: function(){ return bekciDalga(); },
+    bekciHazirla: function(){ if (bekci) bekci.dalgaKalan = 0; },
+    bekciTus: function(k, v){ bekciTus[k] = !!v; },
+    suAyarla: function(v){ suSeviyesi = suHedef = v; gecisKalan = 0; },
+    suAnim: function(v){ suSeviyesi = v; suHedef = 1; gecisKalan = 0.5; }
   };
 })();
 </script>
