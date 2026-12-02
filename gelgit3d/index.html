@@ -346,7 +346,7 @@
   /* Muhafız Gözü düğmesi (prototip) */
   #mgBtn .halka{background:conic-gradient(#5fd0c4 var(--dolu,360deg), rgba(255,255,255,.14) 0);}
   #mgBtn.hazir{border-color:#5fd0c4;} #mgBtn.hazir .yazi span{color:#aef3ea;opacity:1;}
-  #mgBtn{bottom:calc(100% + 58px);}
+  #mgBtn{display:flex;bottom:calc(100% + 58px);}
   @media (min-width:981px){ #mgBtn{margin-left:4px;} }
   @media (max-width:440px){ #mgBtn{bottom:calc(100% + 110px);} }
   @media (orientation:landscape) and (max-height:500px){ #mgBtn{bottom:64px;} }
@@ -2308,7 +2308,13 @@ const SES = (function(){
     }
     m.not = "nöbette"; return git(KALE.x - 140, KALE.y + 10, 10);
   }
+  let mgIpucuGosterildi = false;
   function mgGuncelle(dt){
+    mgDugme();
+    if (!mgIpucuGosterildi && asama === "oyunda" && dalga >= 1 && mgHak > 0 && !muhafiz){
+      mgIpucuGosterildi = true;
+      uyariGoster("Muhafız Gözü hazır: V tuşu ya da kale önündeki kahramana dokun", 3800);
+    }
     const m = muhafiz; if (!m) return;
     m.kalan -= dt;
     if (m.kalan <= 0){ mgBitir("sure"); return; }
@@ -2357,6 +2363,47 @@ const SES = (function(){
       for (const d of dusmanlar){ const q = Math.hypot(d.x - m.x, d.y - m.y); if (q <= mgErim(d) && q < e2){ e2 = q; h2 = d; } }
       if (h2){ m.yon = Math.atan2(h2.x - m.x, h2.y - m.y); mgSaldir(); }
       else if (m.saldir) mgSaldir();
+    }
+  }
+  // 2B'de kahraman kale önünde nöbet tutar (savaşmaz); hak varken parlar, dokununca 3B'ye geçilir
+  const MG_NOBET = {x: KALE.x - 165, y: KALE.y + 2};
+  function mgDokun(p){
+    if (muhafiz || asama !== "oyunda") return false;
+    if (Math.hypot(p.x - MG_NOBET.x, p.y - (MG_NOBET.y - 14)) > 28) return false;
+    if (!mgBasla()){ uyariGoster(mgHak > 0 ? "Şimdi olmaz" : "Muhafız Gözü hakkı yok · 3 dalgada +1", 1400); SES.cal("hata"); }
+    return true;
+  }
+  function mgCiz2B(c, t){
+    if (muhafiz || (asama !== "oyunda" && asama !== "ara")) return;
+    const x = MG_NOBET.x, y = MG_NOBET.y, hazir = mgHak > 0;
+    if (hazir){
+      c.save(); c.globalAlpha = 0.55 + 0.35 * Math.sin(t * 4);
+      c.strokeStyle = SR.altin; c.lineWidth = 3;
+      c.beginPath(); c.ellipse(x, y + 2, 22 + Math.sin(t * 4) * 2, 9, 0, 0, TAM); c.stroke(); c.restore();
+    }
+    SANAT.golge(c, x, y + 1, 11, 4.5, 0.3);
+    c.save(); c.translate(x, y); c.scale(-1.5, 1.5);
+    const bac = (x0, x1) => { c.lineCap = "round"; c.strokeStyle = K; c.lineWidth = 4.6; c.beginPath(); c.moveTo(x0, 2); c.lineTo(x1, 10.5); c.stroke();
+      c.strokeStyle = "#7f5f37"; c.lineWidth = 2.6; c.stroke(); };
+    bac(-2.4, -2.6); bac(2.4, 2.6);
+    c.beginPath(); c.moveTo(-3, -8); c.quadraticCurveTo(-10, -1, -9, 7); c.lineTo(-2, 5); c.closePath(); SANAT.boya(c, "#1c4476", 1.5);
+    c.beginPath(); c.moveTo(-6, 4); c.lineTo(6, 4); c.lineTo(5.2, -7); c.quadraticCurveTo(0, -9.5, -5.2, -7); c.closePath();
+    SANAT.boya(c, SANAT.yatayGradyan(c, -6, 6, ["#f0c27a", "#c98a3c", "#7a4f1e"]), 1.8);
+    c.beginPath(); c.rect(-6, 0.4, 12, 3); SANAT.boya(c, "#2f6fb3", 0);
+    c.beginPath(); c.ellipse(-6.5, -1, 3.2, 4.6, 0, 0, TAM); SANAT.boya(c, "#2f6fb3", 1.4);
+    SANAT.kalas(c, 5, 5, 6, -26, 1.3, SR.ahsap);
+    const dal = Math.sin(t * 5) * 1.5;
+    c.beginPath(); c.moveTo(6, -26); c.quadraticCurveTo(11, -25 + dal, 15, -23); c.lineTo(15, -18); c.quadraticCurveTo(11, -19 + dal, 6, -19); c.closePath();
+    SANAT.boya(c, SR.altin, 1.2);
+    c.beginPath(); c.arc(0.5, -12, 5, 0, TAM); SANAT.boya(c, SR.ten[1], 1.6);
+    c.beginPath(); c.arc(0.5, -12.6, 5.4, Math.PI + 0.05, TAM - 0.05); c.lineTo(6, -11.4); c.lineTo(-5, -11.4); c.closePath(); SANAT.boya(c, "#c98a3c", 1.4);
+    c.fillStyle = K; c.beginPath(); c.arc(3.2, -11, 0.95, 0, TAM); c.fill();
+    c.restore();
+    if (hazir){
+      c.save(); c.font = "800 12px Poppins, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillStyle = "rgba(14,39,54,.9)"; c.beginPath(); c.arc(x + 16, y - 50, 10, 0, TAM); c.fill();
+      c.strokeStyle = SR.altin; c.lineWidth = 2; c.stroke();
+      c.fillStyle = SR.altin; c.fillText("V", x + 16, y - 49.5); c.restore();
     }
   }
   document.getElementById("mgBtn").addEventListener("click", (e)=>{ e.stopPropagation(); mgBasla(); });
@@ -2983,6 +3030,7 @@ const SES = (function(){
         return;
       }
     }
+    if (mgDokun(p)) return;
     if (kahraman && kahraman.oluSayac <= 0){
       if (mesafe(p, kahraman) < 26){
         kahraman.secili = !kahraman.secili;
@@ -5022,6 +5070,7 @@ const SES = (function(){
     }
 
     modulleriCiz(ctx, t);
+    mgCiz2B(ctx, t);
     for (const m of mermiler){
       const x = (m.ox !== undefined) ? m.ox + (m.x - m.ox) * alfa : m.x;
       const y = (m.oy !== undefined) ? m.oy + (m.y - m.oy) * alfa : m.y;

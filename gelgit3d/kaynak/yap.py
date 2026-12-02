@@ -56,12 +56,17 @@ css=re.sub(r'([^{}]*#yetenekBtn[^{}]*)\{', dup, css)
 css+='''  /* Muhafız Gözü düğmesi (prototip) */
   #mgBtn .halka{background:conic-gradient(#5fd0c4 var(--dolu,360deg), rgba(255,255,255,.14) 0);}
   #mgBtn.hazir{border-color:#5fd0c4;} #mgBtn.hazir .yazi span{color:#aef3ea;opacity:1;}
-  #mgBtn{bottom:calc(100% + 58px);}
+  #mgBtn{display:flex;bottom:calc(100% + 58px);}
   @media (min-width:981px){ #mgBtn{margin-left:4px;} }
   @media (max-width:440px){ #mgBtn{bottom:calc(100% + 110px);} }
   @media (orientation:landscape) and (max-height:500px){ #mgBtn{bottom:64px;} }
 '''
 s=s[:a]+css+s[b:]
+rep("    modulleriCiz(ctx, t);\n","    modulleriCiz(ctx, t);\n    mgCiz2B(ctx, t);\n")
+rep("""    if (kahraman && kahraman.oluSayac <= 0){
+      if (mesafe(p, kahraman) < 26){""","""    if (mgDokun(p)) return;
+    if (kahraman && kahraman.oluSayac <= 0){
+      if (mesafe(p, kahraman) < 26){""")
 rep("  function hudGuncelle(){\n","  function hudGuncelle(){\n    mgDugme();\n")
 rep('const SURUM = "1.13 · 23.11.2026";','const SURUM = "1.13 · Muhafız Gözü prototipi";')
 i=s.rindex('</body>')
