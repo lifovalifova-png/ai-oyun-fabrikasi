@@ -16,25 +16,25 @@ rep("""      uyariGoster(tx("d.bitti", dalga, dalgaSizinti));
     }
     hudGuncelle();""","""      uyariGoster(tx("d.bitti", dalga, dalgaSizinti));
     }
-    if (dalga % MG.hakAralik === 0 && mgHak < MG.hakMax){ mgHak++; yaziEkle(KALE.x, KALE.y - 140, "Muhafız Gözü +1", "#aef3ea"); }
     mgDugme();
     hudGuncelle();""")
 rep("""                  sayac: 0, secili: false, oluSayac: 0};
     }
   }""","""                  sayac: 0, secili: false, oluSayac: 0};
     }
-    mgBitir("bolge"); mgHak = 1; mgDugme();
+    mgSifirla();
   }""")
-rep("    ciz(Math.min(1, birikim / ADIM));","    if (!muhafiz) ciz(Math.min(1, birikim / ADIM));   // 3B açıkken 2B tuval çizilmez (simülasyon sürer)")
+rep("    ciz(Math.min(1, birikim / ADIM));","    if (!mgKontrol) ciz(Math.min(1, birikim / ADIM));   // 3B açıkken 2B tuval çizilmez (simülasyon sürer)")
 rep("""    if (asama !== "oyunda") return;
     if (k === " " || k === "p"){""","""    if (asama !== "oyunda") return;
-    if (muhafiz){ if (k === "p"){ e.preventDefault(); duraklatAyarla(!duraklatildi); } return; }   // 3B girdisi kendi dinleyicisinde
+    if (mgKontrol){ if (k === "p"){ e.preventDefault(); duraklatAyarla(!duraklatildi); } return; }   // 3B girdisi kendi dinleyicisinde
     if (k === "v"){ mgBasla(); return; }
     if (k === " " || k === "p"){""")
 rep("""  window.GELGIT_TEST = {""","""  window.GELGIT_IC = {dusmanlar: () => dusmanlar, kuleler: () => kuleler, mermiler: () => mermiler, su: () => suSeviyesi,
     muhafiz: () => muhafiz, bolge: () => bolge, dalga: () => dalga, zemin: zemin3, suY: suY3, MG: MG, mendirekler: () => MENDIREKLER,
-    KULE_TIPLERI: KULE_TIPLERI, mgSaldir: mgSaldir, mgDarbe: mgDarbe, mgBitir: mgBitir, mgBasla: mgBasla, hak: () => mgHak,
-    hakVer: (n) => { mgHak = n; mgDugme(); }};
+    KULE_TIPLERI: KULE_TIPLERI, mgSaldir: mgSaldir, mgDarbe: mgDarbe, mgBitir: mgBitir, mgBasla: mgBasla,
+    kontrol: () => mgKontrol, gozKalan: () => mgGozKalan, gozSure: mgGozSure, canSiniri: mgCanSiniri, bekleme: () => mgBeklemeKalan,
+    hazirla: () => { mgBeklemeKalan = 0; mgDugme(); }, nobet: MG_NOBET};
   window.GELGIT_TEST = {""")
 # sesler
 rep("""    gok:      [2000,""","""    savur:    [120, ()=>{ hisirti("bandpass", 3000, 700, 0.14, 0.12, 0, 0.003, 1.4); }],
@@ -42,7 +42,7 @@ rep("""    gok:      [2000,""","""    savur:    [120, ()=>{ hisirti("bandpass", 
     gok:      [2000,""")
 # düğme
 rep('''<span id="ytAlt">hazır</span></span></button>''','''<span id="ytAlt">hazır</span></span></button>
-    <button id="mgBtn"><span class="halka"><svg><use href="#i-goz"/></svg></span><span class="yazi"><b>Muhafız Gözü</b><span id="mgAlt">1 hak · V</span></span></button>''')
+    <button id="mgBtn"><span class="halka"><svg><use href="#i-goz"/></svg></span><span class="yazi"><b>Muhafız Gözü</b><span id="mgAlt">hazır · V</span></span></button>''')
 rep('''  <symbol id="i-yildiz"''','''  <symbol id="i-goz" viewBox="0 0 24 24"><path d="M5.5 12.5a6.5 6.5 0 0 1 13 0V17H5.5z" fill="#c98a3c" stroke="#2a1c17" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 14h8" stroke="#2a1c17" stroke-width="2" stroke-linecap="round"/><path d="M12 6V2.8M12 2.8c2.2.2 3.600 1.300 4.400 3" stroke="#2f6fb3" stroke-width="2.200" fill="none" stroke-linecap="round"/><path d="M8.300 10.300a3.800 3.800 0 0 1 2.400-2.100" stroke="#f0c27a" stroke-width="1.500" fill="none" stroke-linecap="round"/></symbol>
   <symbol id="i-yildiz"''')
 a=s.index('<style>'); b=s.index('</style>')
@@ -62,7 +62,8 @@ css+='''  /* Muhafız Gözü düğmesi (prototip) */
   @media (orientation:landscape) and (max-height:500px){ #mgBtn{bottom:64px;} }
 '''
 s=s[:a]+css+s[b:]
-rep("    modulleriCiz(ctx, t);\n","    modulleriCiz(ctx, t);\n    mgCiz2B(ctx, t);\n")
+rep("    modulleriCiz(ctx, t);\n","    modulleriCiz(ctx, t);\n    mgUst2B(ctx, t);\n")
+exec(open(KOK+"/gelgit3d/kaynak/yama2.py",encoding="utf-8").read())
 rep("""    if (kahraman && kahraman.oluSayac <= 0){
       if (mesafe(p, kahraman) < 26){""","""    if (mgDokun(p)) return;
     if (kahraman && kahraman.oluSayac <= 0){
