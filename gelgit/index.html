@@ -544,7 +544,7 @@ const METIN = {
     "h.tur": (t) => " · " + t + ". tur",
     "b.duyur": (b, ad, yeni) => b + ". bölge · " + ad + (yeni ? " — yeni silah: " + yeni : ""),
     "gn.baslik": "Ganimet zamanı", "gn.bolge": (b) => b + ". bölge savunuldu!",
-    "gn.altBolge": (san, ad) => "Kale onarıldı (+3 can), +" + san + " şan. Bir ganimet seç; sıradaki bölge: " + ad + ".",
+    "gn.altBolge": (san, ad, devir) => "Kale onarıldı (+3 can), +" + san + " şan" + (devir ? ", +" + devir + " altın sıradaki bölgeye geçer" : "") + ". Bir ganimet seç; sıradaki bölge: " + ad + ".",
     "gn.altAra": "Yolun yarısı geride kaldı. Bir ganimet seç.",
     "kayit": "Kayıt alındı",
     "tur.Kule": "Kule", "tur.Gelgit": "Gelgit", "tur.Kale": "Kale", "tur.Altın": "Altın",
@@ -645,7 +645,7 @@ const METIN = {
     "h.tur": (t) => " · Round " + t,
     "b.duyur": (b, ad, yeni) => "Region " + b + " · " + ad + (yeni ? " — new weapon: " + yeni : ""),
     "gn.baslik": "Spoils of War", "gn.bolge": (b) => "Region " + b + " defended!",
-    "gn.altBolge": (san, ad) => "Castle repaired (+3 lives), +" + san + " glory. Pick a reward. Next region: " + ad + ".",
+    "gn.altBolge": (san, ad, devir) => "Castle repaired (+3 lives), +" + san + " glory" + (devir ? ", +" + devir + " gold carried over" : "") + ". Pick a reward. Next region: " + ad + ".",
     "gn.altAra": "Halfway there. Pick a reward.",
     "kayit": "Progress saved",
     "tur.Kule": "Tower", "tur.Gelgit": "Tide", "tur.Kale": "Castle", "tur.Altın": "Gold",
@@ -1252,7 +1252,7 @@ function depoYaz(k, v){
   localStorage.setItem(k, v);
   try { if (window.__cgVeri) window.__cgVeri.setItem(k, v); } catch(e){}
 }
-const SURUM = "1.13 · 23.11.2026";
+const SURUM = "1.14 · 03.12.2026";
 const SES = (function(){
   let ac = null, ana = null, gurultu = null, kapali = false, muzikKapali = false, muzikG = null, efektG = null;
   // Ses seviyeleri (0..1): müzik dosyaları efektlerden çok yüksek kaydedildiği için müzik tabanı düşük
@@ -1951,7 +1951,7 @@ const SES = (function(){
   // yerine tür tür gruplar halinde gelir, (2) kara ve deniz aynı anda bastırır,
   // (3) her dalganın bir karakteri vardır; 5'in katları büyük baskındır.
   const DALGA_ADI = {karma: "", hizli: "Hızlı akın", agir: "Zırhlı yürüyüş", buyuk: "Büyük baskın", reis: "Reis geliyor"};
-  const KARAKTER = {4: "hizli", 5: "buyuk", 7: "agir", 9: "hizli", 10: "reis"};
+  const KARAKTER = {5: "buyuk", 6: "hizli", 7: "agir", 9: "hizli", 10: "reis"};   // 4. dalga gelgitle tanışma; hızlı akın 6'ya alındı (1.14)
   function dalgaKarakteri(n){ return KARAKTER[n] || "karma"; }
   function dalgaAdi(k){ return (k && k !== "karma") ? tx("d." + k) : ""; }
   function grupla(tip, adet, enAz, enCok, aralik){
@@ -1988,6 +1988,7 @@ const SES = (function(){
     if (karakter === "hizli"){ agirOran = 0.12; karaAdet = Math.round(karaAdet * 1.15); }
     else if (karakter === "agir"){ agirOran = 0.75; karaAdet = Math.round(karaAdet * 0.8); }
     else if (karakter === "buyuk"){ karaAdet = Math.round(karaAdet * BUYUK_CARPAN); denizAdet = Math.round(denizAdet * BUYUK_CARPAN); }
+    else if (karakter === "reis"){ karaAdet = Math.round(karaAdet * 0.7); denizAdet = Math.round(denizAdet * 0.7); }   // 1.14: reis dalgası sıçraması yumuşatıldı
     const agir = Math.round(karaAdet * agirOran), hafif = karaAdet - agir;
     const karaGrup = grupla(KARA_TIPLERI[0], hafif, 3, 5, n < 3 ? 0.6 : 0.42)
                      .concat(agir ? grupla(KARA_TIPLERI[1], agir, 2, 3, 0.95) : []);
@@ -2104,6 +2105,8 @@ const SES = (function(){
     const tip = yetenek.tip;
     if (tip === "top"){
       topAtesle(p);
+      const u = document.getElementById("uyari");
+      if (u.textContent === tx("top.sec")) u.classList.remove("gorunur");
       yetenek.kalan = topBekleme(); yetenek.hedefleme = false;
       document.getElementById("yetenekBtn").classList.remove("hedefleme");
       yetenekMetniGuncelle();
@@ -2136,7 +2139,8 @@ const SES = (function(){
     if (yetenek.tip === "yildirim" || yetenek.tip === "top"){
       yetenek.hedefleme = !yetenek.hedefleme;
       document.getElementById("yetenekBtn").classList.toggle("hedefleme", yetenek.hedefleme);
-      if (yetenek.hedefleme){ kuleMenusuKapat(); uyariGoster(tx("top.sec")); }
+      if (yetenek.hedefleme){ kuleMenusuKapat(); uyariGoster(tx("top.sec"), 4000); }
+      else { const u = document.getElementById("uyari"); if (u.textContent === tx("top.sec")) u.classList.remove("gorunur"); }
       SES.cal("tik");
       yetenekMetniGuncelle();
     } else {
@@ -2223,7 +2227,9 @@ const SES = (function(){
     kayitYaz();
   }
   // Yeni sefer (k yok) ya da kontrol noktasından devam (k var: bölge başı ya da 5. dalga sonrası)
+  let devirAltin = 0;   // bölge devri (1.14), bolgeBitti'de hesaplanır, bolgeKur'da eklenir
   function seferKur(k, yaz){
+    devirAltin = 0;
     seferZorluk = (k && ZORLUKLAR[k.zorluk]) ? k.zorluk : (k ? "normal" : KAL.zorluk);
     if (k){
       can = Math.max(Math.round(canSiniri() / 2), Math.min(canSiniri(), k.can | 0)); skor = k.skor | 0;
@@ -2251,7 +2257,7 @@ const SES = (function(){
     bolge = b;
     haritaYukle(haritaSec(b));
     if (zemin){ samandiraKur(); zemin = zeminOlustur(); }
-    altin = baslangicAltini(b); dalga=0; combo=1; comboZaman=0;
+    altin = baslangicAltini(b) + devirAltin; devirAltin = 0; dalga=0; combo=1; comboZaman=0;
     dusmanlar=[]; kuleler=[]; mermiler=[]; parcaciklar=[]; yaziEfektleri=[];
     dalgaKuyrugu=[]; spawnKuyrugu=[]; dalgaAraSayac=3; dalgaAktif=false; spawnSayac=0;
     denizKuyrugu=[]; denizSayac=0; sonrakiDalga=null; toplar=[];
@@ -2298,7 +2304,7 @@ const SES = (function(){
     }
     const bolgeMi = neden === "bolge";
     document.getElementById("gnBaslik").textContent = bolgeMi ? tx("gn.bolge", bolge) : tx("gn.baslik");
-    document.getElementById("gnAlt").textContent = bolgeMi ? tx("gn.altBolge", bolgeSan, bolgeAdi(bolge + 1)) : tx("gn.altAra");
+    document.getElementById("gnAlt").textContent = bolgeMi ? tx("gn.altBolge", bolgeSan, bolgeAdi(bolge + 1), devirAltin) : tx("gn.altAra");
     const kutu = document.getElementById("gnKartlar");
     kutu.innerHTML = "";
     ganimetSecenek.forEach((g, i) => {
@@ -2326,7 +2332,14 @@ const SES = (function(){
     else { kontrolYaz(true); yetenekMetniGuncelle(); onizlemeTazele(); hudGuncelle(); uyariGoster(tx("kayit"), 1200); }
     return true;
   }
+  // Bölge devri (1.14): kalan altının %25'i + kulelere yatırılanın %20'si sonraki bölgeye geçer (en çok 400).
+  // Böylece bölge sonunda biriken altın boşa gitmez, yeni haritaya sıfırdan başlamanın sertliği azalır.
+  function devirHesapla(){
+    let yatirim = 0; for (const k of kuleler) yatirim += k.yatirim || 0;
+    return Math.min(400, Math.floor(altin * 0.25 + yatirim * 0.2));
+  }
   function bolgeBitti(){
+    devirAltin = devirHesapla();
     can = Math.min(canSiniri(), can + 3);
     skor += 500 * bolge;
     bolgeSan = sanKazan(5 * bolge);
