@@ -41,10 +41,13 @@
     b.classList.toggle("hazir", hazir);
     const dolu = mgKontrol ? mgGozKalan / mgGozSure() : 1 - mgBeklemeKalan / mgBeklemeSure();
     stil(b.firstElementChild, "--dolu", Math.round(Math.max(0, Math.min(1, dolu)) * 360) + "deg");
+    const dokunmatik = matchMedia("(pointer:coarse)").matches, sn = L(" sn", " s");
+    yaz(b.querySelector("b"), L("Muhafız Gözü", "Warden's Eye"));
     yaz(document.getElementById("mgAlt"),
-        mgKontrol ? Math.ceil(mgGozKalan) + " sn" :
-        (muhafiz && muhafiz.olu > 0) ? "döner: " + Math.ceil(muhafiz.olu) + " sn" :
-        mgBeklemeKalan > 0 ? Math.ceil(mgBeklemeKalan) + " sn" : "hazır · V");
+        asama === "menu" ? "" :
+        mgKontrol ? Math.ceil(mgGozKalan) + sn :
+        (muhafiz && muhafiz.olu > 0) ? L("döner: ", "back in ") + Math.ceil(muhafiz.olu) + sn :
+        mgBeklemeKalan > 0 ? Math.ceil(mgBeklemeKalan) + sn : L("hazır", "ready") + (dokunmatik ? "" : " · V"));
     if (hazir && !mgHazirdi && dalga > 0) SES.cal("hazir");
     mgHazirdi = hazir;
   }
@@ -53,6 +56,7 @@
     kuleMenusuKapat(); seciliKule = null;
     if (yetenek){ yetenek.hedefleme = false; document.getElementById("yetenekBtn").classList.remove("hedefleme"); }
     mgKontrol = true; mgGozKalan = mgGozSure();
+    document.getElementById("uyari").classList.remove("gorunur");
     const m = muhafiz; m.oto = false; m.gx = m.gy = 0; m.darbeKalan = Math.min(m.darbeKalan, 1);
     SES.cal("boru"); mgDugme();
     window.dispatchEvent(new Event("mg-basla"));
@@ -108,27 +112,27 @@
       return u < (yakin || 6) ? {x: 0, y: 0, kos: false} : {x: dx / u, y: dy / u, kos: u > 90}; };
     const alanda = (x, y) => serbest || Math.hypot(x - MG_NOBET.x, y - MG_NOBET.y) < MG.nobetAlan;
     const hedefSu = SU_ALT3 + (SU_UST3 - SU_ALT3) * Math.max(suSeviyesi, suHedef);
-    if (hedefSu - zemin3(m.x, m.y) > 0.75){ m.not = "sudan çıkıyor"; return git(m.x, alcakUstY(m.x) - 20); }
+    if (hedefSu - zemin3(m.x, m.y) > 0.75){ m.not = L("sudan çıkıyor", "leaving the water"); return git(m.x, alcakUstY(m.x) - 20); }
     let hedef = null, enP = -1;
     for (const d of dusmanlar){
       if (d.tip.deniz || derinlik3(d.x, d.y) > 0.6 || !alanda(d.x, d.y)) continue;
       const p = d.mesafe / d.rota.toplam - Math.hypot(d.x - m.x, d.y - m.y) * 0.0004;
       if (p > enP){ enP = p; hedef = d; }
     }
-    if (hedef){ m.not = hedef.tip.reis ? "reisi tutuyor" : "düşmanı karşılıyor"; return git(hedef.x, hedef.y, 14); }
+    if (hedef){ m.not = hedef.tip.reis ? L("reisi tutuyor", "holding the captain") : L("düşmanı karşılıyor", "meeting the enemy"); return git(hedef.x, hedef.y, 14); }
     if (serbest){
       let kayik = null; for (const d of dusmanlar) if (d.tip.deniz && (!kayik || d.mesafe > kayik.mesafe)) kayik = d;
       if (kayik){
-        m.not = "kayıkları kıyıda karşılıyor";
+        m.not = L("kayıkları kıyıda karşılıyor", "meeting boats at the shore");
         let ky = kayik.y; while (hedefSu - zemin3(kayik.x, ky) > 0.6 && ky > 0) ky -= 4;
         return git(kayik.x, ky, 10);
       }
       if (kuleler.length){
         let sx = 0, sy = 0; for (const k of kuleler){ sx += k.x; sy += k.y; }
-        m.not = "sancakla kuleleri hızlandırıyor"; return git(sx / kuleler.length, sy / kuleler.length + 30, 20);
+        m.not = L("sancakla kuleleri hızlandırıyor", "rallying towers with the banner"); return git(sx / kuleler.length, sy / kuleler.length + 30, 20);
       }
     }
-    m.not = "nöbette"; return git(MG_NOBET.x, MG_NOBET.y, 8);
+    m.not = L("nöbette", "on guard"); return git(MG_NOBET.x, MG_NOBET.y, 8);
   }
   function mgGuncelle(dt){
     if (!muhafiz) mgSifirla();
@@ -137,7 +141,9 @@
     else if (mgBeklemeKalan > 0 && m.olu <= 0) mgBeklemeKalan = Math.max(0, mgBeklemeKalan - dt);
     if (!mgIpucuGosterildi && asama === "oyunda" && dalga >= 1 && mgHazir()){
       mgIpucuGosterildi = true;
-      uyariGoster("Muhafız Gözü hazır: V tuşu ya da kahramana dokun, 3B'de sen yönet", 3800);
+      uyariGoster(matchMedia("(pointer:coarse)").matches
+        ? L("Muhafız Gözü hazır: kahramana ya da düğmeye dokun, 3B'de sen yönet", "Warden's Eye ready: tap the hero or the button to take control in 3D")
+        : L("Muhafız Gözü hazır: V tuşu ya da kahramana tıkla, 3B'de sen yönet", "Warden's Eye ready: press V or click the hero to take control in 3D"), 3800);
     }
     if (m.sayac > 0) m.sayac -= dt;
     if (m.savurma > 0) m.savurma = Math.max(0, m.savurma - dt);
@@ -187,7 +193,7 @@
       m.can = 0; m.olu = mgDogusSure(); m.tutulan = null;
       for (const d of dusmanlar) d.tutuldu = false;
       patlamaEkle(m.x, m.y - 10, "#2f6fb3", 14);
-      uyariGoster("Muhafız düştü · " + Math.ceil(m.olu) + " sn sonra döner", 1800);
+      uyariGoster(L("Muhafız düştü · " + Math.ceil(m.olu) + " sn sonra döner", "The Warden fell · back in " + Math.ceil(m.olu) + " s"), 1800);
       if (mgKontrol) mgBitir("yara");
       mgDugme(); return;
     }
@@ -205,7 +211,8 @@
     if (!m || mgKontrol || asama !== "oyunda") return false;
     const x = m.olu > 0 ? MG_NOBET.x : m.x, y = m.olu > 0 ? MG_NOBET.y : m.y;
     if (Math.hypot(p.x - x, p.y - (y - 14)) > 26) return false;
-    if (!mgBasla()) uyariGoster(m.olu > 0 ? "Muhafız dönüyor: " + Math.ceil(m.olu) + " sn" : "Muhafız Gözü doluyor: " + Math.ceil(mgBeklemeKalan) + " sn", 1300);
+    if (!mgBasla()) uyariGoster(m.olu > 0 ? L("Muhafız dönüyor: " + Math.ceil(m.olu) + " sn", "The Warden returns in " + Math.ceil(m.olu) + " s")
+                                          : L("Muhafız Gözü doluyor: " + Math.ceil(mgBeklemeKalan) + " sn", "Warden's Eye recharging: " + Math.ceil(mgBeklemeKalan) + " s"), 1300);
     return true;
   }
   function mgCiz2B(c, t){

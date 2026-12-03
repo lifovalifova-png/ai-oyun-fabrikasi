@@ -69,7 +69,8 @@ rep("""    if (kahraman && kahraman.oluSayac <= 0){
     if (kahraman && kahraman.oluSayac <= 0){
       if (mesafe(p, kahraman) < 26){""")
 rep("  function hudGuncelle(){\n","  function hudGuncelle(){\n    mgDugme();\n")
-rep('const SURUM = "1.13 · 23.11.2026";','const SURUM = "1.13 · Muhafız Gözü prototipi";')
+rep('const SURUM = "1.14 · 03.12.2026";','const SURUM = "1.14 · Muhafız prototipi";')
+exec(open(KOK+"/gelgit3d/kaynak/yama3.py",encoding="utf-8").read())
 i=s.rindex('</body>')
 s=s[:i]+'<script>'+three+'</script>\n<script>'+goz+'</script>\n'+s[i:]
 open(KOK+'/gelgit3d/index.html','w',encoding='utf-8').write(s)
