@@ -343,6 +343,12 @@
     #yetenekBtn .yazi,#mgBtn .yazi{display:none;}
   }
   @media (prefers-reduced-motion:reduce){ .kule-btn,#uyari{transition:none;} }
+  /* Kısayol rozetleri (prototip): yalnız fareli cihazlarda */
+  .kule-btn[data-kisayol]::before{content:attr(data-kisayol);position:absolute;top:-7px;left:-6px;width:19px;height:19px;border-radius:6px;
+     background:#0e2736;color:#f2c14e;border:1.5px solid rgba(242,193,78,.7);font:800 11px/16px Poppins,sans-serif;text-align:center;z-index:2;}
+  @media (pointer:coarse){ .kule-btn[data-kisayol]::before{display:none;} }
+  .kisayol-satiri{font-size:12px;opacity:.75;margin-top:4px;}
+  @media (pointer:coarse){ .kisayol-satiri{display:none;} }
   /* Kale menüsü (prototip) */
   #kaleMenu{position:fixed;left:max(14px,env(safe-area-inset-left));top:64px;z-index:9;width:min(300px,86vw);padding:14px 16px 14px;border-radius:16px;
             background:rgba(14,39,54,.95);border:2px solid rgba(242,193,78,.55);color:#f3ecdf;box-shadow:0 8px 24px rgba(0,0,0,.35);}
@@ -422,6 +428,7 @@
       <svg class="dalga-susu" viewBox="0 0 120 12" aria-hidden="true"><path d="M2 6c10-7 18 7 28 0s18 7 28 0 18 7 28 0 18 7 28 0" fill="none" stroke="#6fd1c6" stroke-width="2.4" stroke-linecap="round"/></svg>
       <p id="menuAciklama" data-i18n="oyun.aciklama">Gelgit yükselince kumsaldaki kuleler susar, korsan kayıkları deniz kapısına yönelir. Her 10 dalgada yeni bölge; her yeni haritada yeni yollar, yeni silah ve daha güçlü kuleler.</p>
       <p class="ikincil-metin" data-i18n="oyun.ipucu">Kule seç, haritaya dokunup kur. Kumsal ucuzdur ama su basar; denizdeki taş kaideler hiç batmaz. Zor anda Kale Topu'nu ateşle.</p>
+      <p class="ikincil-metin kisayol-satiri" data-i18n="oyun.kisayol">Kısayollar: 1-6 kule (imleç haritadaysa oraya kurar) · Q Kale Topu · V Muhafız Gözü · K Kale · U yükselt · X sat · Enter dalga · F hız · Boşluk duraklat</p>
       <p class="ikincil-metin" data-i18n="oyun.ipucu2">Kaleye dokun: 1000 altından başlayan güçlendirmeyle kale ok atar, top sertleşir, +5 can. Muhafız kale önünde kendi savaşır; Muhafız Gözü dolunca 3B'de onu sen yönet.</p>
       <p class="ikincil-metin cevir-ipucu" data-i18n="menu.cevir">Telefonu yan çevirirsen harita büyür.</p>
       <p class="ikincil-metin" id="menuEnIyi"></p>
@@ -514,6 +521,7 @@ const METIN = {
   tr: {
     "oyun.ad": "Gelgit Kalesi",
     "oyun.aciklama": "Gelgit yükselince kumsaldaki kuleler susar, korsan kayıkları deniz kapısına yönelir. Her 10 dalgada yeni bölge; her yeni haritada yeni yollar, yeni silah ve daha güçlü kuleler.",
+    "oyun.kisayol": "Kısayollar: 1-6 kule (imleç haritadaysa oraya kurar) · Q Kale Topu · V Muhafız Gözü · K Kale · U yükselt · X sat · Enter dalga · F hız · Boşluk duraklat",
     "oyun.ipucu2": "Kaleye dokun: 1000 altından başlayan güçlendirmeyle kale ok atar, top sertleşir, +5 can. Muhafız kale önünde kendi savaşır; Muhafız Gözü dolunca 3B\'de onu sen yönet.",
     "oyun.ipucu": "Kule seç, haritaya dokunup kur. Kumsal ucuzdur ama su basar; denizdeki taş kaideler hiç batmaz. Zor anda Kale Topu'nu ateşle.",
     "menu.cevir": "Telefonu yan çevirirsen harita büyür.",
@@ -619,6 +627,7 @@ const METIN = {
   en: {
     "oyun.ad": "Ebb & Siege",
     "oyun.aciklama": "When the tide comes in, beach towers fall silent and pirate boats sail for the sea gate. Every 10 waves a new region; every new map brings new roads, a new weapon and stronger towers.",
+    "oyun.kisayol": "Shortcuts: 1-6 tower (builds at the cursor if it is over the map) · Q Castle Cannon · V Warden\'s Eye · K Castle · U upgrade · X sell · Enter wave · F speed · Space pause",
     "oyun.ipucu2": "Tap the castle: upgrades from 1000 gold make it shoot arrows, hit harder with the cannon and add +5 lives. The Warden fights by the castle on his own; when Warden\'s Eye is ready, take control of him in 3D.",
     "oyun.ipucu": "Pick a tower and tap the map to build. The beach is cheap but floods; stone pillars out at sea never sink. Fire the Castle Cannon when things get tight.",
     "menu.cevir": "Turn your phone sideways for a bigger map.",
@@ -2524,11 +2533,11 @@ const SES = (function(){
     const etki = (n) => n === 0 ? L("Kale ok atmıyor", "Castle does not shoot")
       : L(KG.okSayi[n] + " ok · menzil " + KG.okMenzil[n] + " · Top +" + Math.round(KG.topHasar * n * 100) + "%",
           KG.okSayi[n] + " arrows · range " + KG.okMenzil[n] + " · Cannon +" + Math.round(KG.topHasar * n * 100) + "%");
-    document.getElementById("kgBaslik").textContent = L("Kale · Seviye ", "Castle · Level ") + s + "/3";
+    document.getElementById("kgBaslik").textContent = L("Kale · Seviye ", "Castle · Level ") + s + "/3" + (matchMedia("(pointer:coarse)").matches ? "" : " · K");
     document.getElementById("kgSimdi").textContent = etki(s);
     document.getElementById("kgSonra").textContent = max ? L("En üst seviye", "Max level") : "→ " + etki(s + 1) + L(" · +5 can", " · +5 lives");
     const b = document.getElementById("kgBtn");
-    b.innerHTML = max ? L("Tamamlandı", "Complete") : L("Güçlendir", "Upgrade") + " · " + f.toLocaleString("tr-TR");
+    b.innerHTML = max ? L("Tamamlandı", "Complete") : L("Güçlendir", "Upgrade") + " · " + f.toLocaleString("tr-TR") + (matchMedia("(pointer:coarse)").matches ? "" : " (U)");
     b.disabled = max || altin < f;
   }
   function kaleMenuAc(){
@@ -3011,6 +3020,10 @@ const SES = (function(){
     if (asama !== "oyunda") return;
     if (mgKontrol){ if (k === "p"){ e.preventDefault(); duraklatAyarla(!duraklatildi); } return; }   // 3B girdisi kendi dinleyicisinde
     if (k === "v"){ mgBasla(); return; }
+    if (k === "k"){ const m = document.getElementById("kaleMenu"); if (m.classList.contains("gizli")) kaleMenuAc(); else kaleMenuKapat(); return; }
+    if (k === "u" && !document.getElementById("kaleMenu").classList.contains("gizli")){ kaleGuclendir(); return; }
+    if ((k === "x" || k === "delete") && seciliKule){ KM.kmSat.click(); return; }
+    if (k === "escape"){ kuleMenusuKapat(); kaleMenuKapat(); return; }
     if (k === " " || k === "p"){ e.preventDefault(); duraklatAyarla(!duraklatildi); }
     else if (duraklatildi) return;
     else if (k === "f") document.getElementById("hizBtn").click();
@@ -3021,7 +3034,11 @@ const SES = (function(){
       // rakam tuşları fiziksel konuma göre (AZERTY'de de çalışır)
       const m = /^(Digit|Numpad)([1-9])$/.exec(e.code || "");
       const n = m ? +m[2] : ((k >= "1" && k <= "9") ? +k : 0);
-      if (n && n <= acikKuleSayisi()){ seciliKuleTipi = n - 1; kuleMenusuKapat(); hudGuncelle(); }
+      if (n && n <= acikKuleSayisi()){
+        seciliKuleTipi = n - 1; kuleMenusuKapat(); kaleMenuKapat(); hudGuncelle();
+        if (imlec){ const once = kuleler.length; kurNoktada(imlec); if (kuleler.length === once) SES.cal("tik"); }   // imleç haritadaysa oraya kur
+        else SES.cal("tik");
+      }
     }
   });
 
@@ -3195,7 +3212,7 @@ const SES = (function(){
     panel.innerHTML = "";
     KULE_TIPLERI.forEach((k,i)=>{
       const b = document.createElement("button");
-      b.className = "kule-btn"; b.title = kuleAdi(k);
+      b.className = "kule-btn"; b.title = kuleAdi(k) + " (" + (i + 1) + ")"; b.dataset.kisayol = i + 1;
       const ikon = document.createElement("canvas");
       ikon.width = 92; ikon.height = 92;
       const yazi = document.createElement("span");
@@ -3302,6 +3319,9 @@ const SES = (function(){
     // Açık kule kartı varken boş yere dokunmak yalnızca kartı kapatır (yanlışlıkla kule kurulmaz)
     if (seciliKule){ kuleMenusuKapat(); return; }
 
+    kurNoktada(p);
+  }
+  function kurNoktada(p){
     // Yeni kule kur — §5 yerleşim kuralları + mendirek kaideleri
     const hata = yerlesimKontrol(p);
     if (hata !== null){ if (hata){ uyariGoster(hata); SES.cal("hata"); } return; }

@@ -17,11 +17,11 @@
     const etki = (n) => n === 0 ? L("Kale ok atmıyor", "Castle does not shoot")
       : L(KG.okSayi[n] + " ok · menzil " + KG.okMenzil[n] + " · Top +" + Math.round(KG.topHasar * n * 100) + "%",
           KG.okSayi[n] + " arrows · range " + KG.okMenzil[n] + " · Cannon +" + Math.round(KG.topHasar * n * 100) + "%");
-    document.getElementById("kgBaslik").textContent = L("Kale · Seviye ", "Castle · Level ") + s + "/3";
+    document.getElementById("kgBaslik").textContent = L("Kale · Seviye ", "Castle · Level ") + s + "/3" + (matchMedia("(pointer:coarse)").matches ? "" : " · K");
     document.getElementById("kgSimdi").textContent = etki(s);
     document.getElementById("kgSonra").textContent = max ? L("En üst seviye", "Max level") : "→ " + etki(s + 1) + L(" · +5 can", " · +5 lives");
     const b = document.getElementById("kgBtn");
-    b.innerHTML = max ? L("Tamamlandı", "Complete") : L("Güçlendir", "Upgrade") + " · " + f.toLocaleString("tr-TR");
+    b.innerHTML = max ? L("Tamamlandı", "Complete") : L("Güçlendir", "Upgrade") + " · " + f.toLocaleString("tr-TR") + (matchMedia("(pointer:coarse)").matches ? "" : " (U)");
     b.disabled = max || altin < f;
   }
   function kaleMenuAc(){
