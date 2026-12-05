@@ -31,6 +31,7 @@ rep("""      if (denizSayac<=0 && denizKuyrugu.length){""", """      if (denizSa
 rep("  /* Muhafız Gözü düğmesi (prototip) */", """  /* Kale menüsü (prototip) */
   #kaleMenu{position:fixed;left:max(14px,env(safe-area-inset-left));top:64px;z-index:9;width:min(300px,86vw);padding:14px 16px 14px;border-radius:16px;
             background:rgba(14,39,54,.95);border:2px solid rgba(242,193,78,.55);color:#f3ecdf;box-shadow:0 8px 24px rgba(0,0,0,.35);}
+  #kaleMenu.gizli{display:none;}
   #kaleMenu h3{margin:0 0 6px;font-size:17px;} #kaleMenu p{margin:0 0 6px;font-size:13px;line-height:1.35;opacity:.9;}
   #kaleMenu #kgSonra{color:#ffe29a;opacity:1;font-weight:600;}
   #kaleMenu .btn{width:100%;margin-top:6px;}
@@ -40,3 +41,10 @@ rep("  /* Muhafız Gözü düğmesi (prototip) */", """  /* Kale menüsü (proto
 # 3B'nin okuyacağı ek veriler
 rep("hazirla: () => { mgBeklemeKalan = 0; mgDugme(); }, nobet: MG_NOBET};",
     "hazirla: () => { mgBeklemeKalan = 0; mgDugme(); }, nobet: MG_NOBET,\n    kaleSeviye: () => kaleSeviye, kaleHasar: () => KALE_KULE.toplamHasar, toplar: () => toplar, TOP: TOP, kaleGuclendir: kaleGuclendir, topAt: (x, y) => topAtesle({x: x, y: y})};")
+
+# Tanıtım: menüde kale güçlendirme ve Muhafız anlatılır; 1000 altına ilk ulaşınca bir kez hatırlatılır
+rep('<p class="ikincil-metin" data-i18n="oyun.ipucu">Kule seç, haritaya dokunup kur. Kumsal ucuzdur ama su basar; denizdeki taş kaideler hiç batmaz. Zor anda Kale Topu\'nu ateşle.</p>',
+    '<p class="ikincil-metin" data-i18n="oyun.ipucu">Kule seç, haritaya dokunup kur. Kumsal ucuzdur ama su basar; denizdeki taş kaideler hiç batmaz. Zor anda Kale Topu\'nu ateşle.</p>\n      <p class="ikincil-metin" data-i18n="oyun.ipucu2">Kaleye dokun: 1000 altından başlayan güçlendirmeyle kale ok atar, top sertleşir, +5 can. Muhafız kale önünde kendi savaşır; Muhafız Gözü dolunca 3B\'de onu sen yönet.</p>')
+rep('    "oyun.ipucu": "Kule seç, haritaya dokunup kur.', '    "oyun.ipucu2": "Kaleye dokun: 1000 altından başlayan güçlendirmeyle kale ok atar, top sertleşir, +5 can. Muhafız kale önünde kendi savaşır; Muhafız Gözü dolunca 3B\\\'de onu sen yönet.",\n    "oyun.ipucu": "Kule seç, haritaya dokunup kur.')
+rep('    "oyun.ipucu": "Pick a tower and tap the map to build.', '    "oyun.ipucu2": "Tap the castle: upgrades from 1000 gold make it shoot arrows, hit harder with the cannon and add +5 lives. The Warden fights by the castle on his own; when Warden\\\'s Eye is ready, take control of him in 3D.",\n    "oyun.ipucu": "Pick a tower and tap the map to build.')
+rep("    kaleOklari(dt);\n", "    kaleOklari(dt);\n    if (!kaleIpucu && kaleSeviye === 0 && altin >= KG.fiyat[0] && asama === \"oyunda\"){ kaleIpucu = true; uyariGoster(L(\"Kaleyi güçlendirebilirsin: kaleye dokun\", \"You can upgrade the castle: tap it\"), 3000); }\n")

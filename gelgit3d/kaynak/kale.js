@@ -7,7 +7,7 @@
               okSayi: [0, 1, 2, 3], okAralik: [0, 1.1, 0.9, 0.75], okMenzil: [0, 250, 285, 320], okHasar: [0, 16, 21, 27]};
   const KALE_MERKEZ = {x: 1160, y: 232};
   const KALE_KUTU = {x0: 1020, x1: 1226, y0: 150, y1: 330};
-  let kaleOkSayac = 0, kaleParlama = 0;
+  let kaleOkSayac = 0, kaleParlama = 0, kaleIpucu = false;
   const KALE_KULE = {kale: true, x: KALE_MERKEZ.x, y: KALE_MERKEZ.y, toplamHasar: 0, olen: 0, seviye: 1, tip: {ad: "Kale", mermi: "ok"}};
   const L = (tr, en) => (DIL === "en" ? en : tr);
   function kaleTiklandiMi(p){ return p.x > KALE_KUTU.x0 && p.x < KALE_KUTU.x1 && p.y > KALE_KUTU.y0 && p.y < KALE_KUTU.y1; }
