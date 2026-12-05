@@ -6,8 +6,11 @@
      Muhafız destekçidir: yakınındaki kuleler daha hızlı atar (sancak), en çok bir düşmanı tutar, hafif vurur.
      Ganimet: Uzun nöbet (3B süresi +10 sn), Altın sancak (daha çabuk dolar), Bronz zırh (can +%40, çabuk döner). */
   const MG = {sure: 20, bekleme: 45, ilkBekleme: 8, hiz: 68, kosu: 1.45, can: 150, hasar: 12, atis: 0.55, menzil: 32, aci: 1.1,
-              aura: 130, auraHiz: 1.3, darbeBekleme: 9, darbeYaricap: 72, darbeHasar: 2.4, sersem: 1.3, itme: 45,
+              aura: 130, auraHiz: 1.3, darbeBekleme: 5, darbeYaricap: 72, darbeHasar: 2.4, sersem: 1.3, itme: 45,
               nobetAlan: 230, dogus: 12, nobetBonus: 10};
+  // Muhafız Gözü ödülü: 3B açıkken dünya ağır çekime girer (Muhafız tam hızda kalır), kılıç %70 sert keser,
+  // Ağır Darbe 5 sn'de dolar, dalga arası sayacı durur.
+  const MG_YAVAS = 0.55, MG_GOZ_HASAR = 1.7;
   const SU_ALT3 = -0.2, SU_UST3 = 1.0, CIMEN3 = 1.6;
   const MG_NOBET = {x: KALE.x - 165, y: KALE.y + 2};
   const MG_KALE = {x0: 1100, x1: 1200, y0: 250, y1: 330};
@@ -73,7 +76,7 @@
   function mgSaldir(){
     const m = muhafiz; if (!m || m.olu > 0 || m.sayac > 0 || duraklatildi) return false;
     m.sayac = MG.atis; m.savurma = 0.28;
-    const h = MG.hasar * gucCarpani(Math.max(1, dalga));
+    const h = MG.hasar * gucCarpani(Math.max(1, dalga)) * (mgKontrol ? MG_GOZ_HASAR : 1);
     let vurdu = false;
     for (let i = dusmanlar.length - 1; i >= 0; i--){
       const d = dusmanlar[i], dx = d.x - m.x, dy = d.y - m.y, uz = Math.hypot(dx, dy);
@@ -137,7 +140,8 @@
   function mgGuncelle(dt){
     if (!muhafiz) mgSifirla();
     const m = muhafiz;
-    if (mgKontrol){ mgGozKalan -= dt; if (mgGozKalan <= 0) mgBitir("sure"); }
+    const gdt = mgKontrol ? dt / MG_YAVAS : dt;     // ağır çekimde Muhafız gerçek zamanda yaşar
+    if (mgKontrol){ mgGozKalan -= gdt; if (mgGozKalan <= 0) mgBitir("sure"); }
     else if (mgBeklemeKalan > 0 && m.olu <= 0) mgBeklemeKalan = Math.max(0, mgBeklemeKalan - dt);
     if (!mgIpucuGosterildi && asama === "oyunda" && dalga >= 1 && mgHazir()){
       mgIpucuGosterildi = true;
@@ -145,11 +149,11 @@
         ? L("Muhafız Gözü hazır: kahramana ya da düğmeye dokun, 3B'de sen yönet", "Warden's Eye ready: tap the hero or the button to take control in 3D")
         : L("Muhafız Gözü hazır: V tuşu ya da kahramana tıkla, 3B'de sen yönet", "Warden's Eye ready: press V or click the hero to take control in 3D"), 3800);
     }
-    if (m.sayac > 0) m.sayac -= dt;
-    if (m.savurma > 0) m.savurma = Math.max(0, m.savurma - dt);
-    if (m.darbeKalan > 0) m.darbeKalan = Math.max(0, m.darbeKalan - dt);
-    if (m.darbeAnim > 0) m.darbeAnim = Math.max(0, m.darbeAnim - dt);
-    if (m.vurdu > 0) m.vurdu = Math.max(0, m.vurdu - dt);
+    if (m.sayac > 0) m.sayac -= gdt;
+    if (m.savurma > 0) m.savurma = Math.max(0, m.savurma - gdt);
+    if (m.darbeKalan > 0) m.darbeKalan = Math.max(0, m.darbeKalan - gdt);
+    if (m.darbeAnim > 0) m.darbeAnim = Math.max(0, m.darbeAnim - gdt);
+    if (m.vurdu > 0) m.vurdu = Math.max(0, m.vurdu - gdt);
     if (m.olu > 0){
       m.olu -= dt;
       if (m.olu <= 0){ m.olu = 0; m.x = MG_NOBET.x; m.y = MG_NOBET.y; m.can = mgCanSiniri(); kurulumEfekti(m.x, m.y); }
@@ -162,7 +166,7 @@
     m.yuruyor = u > 0.05;
     if (m.yuruyor){
       if (u > 1){ gx /= u; gy /= u; }
-      const h = MG.hiz * (kos ? MG.kosu : 1) * (der > 0.2 ? Math.max(0.4, 1 - der * 0.6) : 1) * dt;
+      const h = MG.hiz * (kos ? MG.kosu : 1) * (der > 0.2 ? Math.max(0.4, 1 - der * 0.6) : 1) * gdt;
       const gecer = (x, y) => x > 12 && x < REF_W - 12 && y > 24 && y < REF_H - 10 && (derinlik3(x, y) < 1.1 || derinlik3(x, y) < der)
                               && !(x > MG_KALE.x0 && x < MG_KALE.x1 && y > MG_KALE.y0 && y < MG_KALE.y1);
       const nx = m.x + gx * h, ny = m.y + gy * h;
@@ -171,7 +175,7 @@
       else if (gecer(m.x, ny)) m.y = ny;
       m.adim += h;
       const hy = Math.atan2(gx, gy);
-      m.yon += ((hy - m.yon + Math.PI * 3) % TAM - Math.PI) * Math.min(1, dt * 12);
+      m.yon += ((hy - m.yon + Math.PI * 3) % TAM - Math.PI) * Math.min(1, gdt * 12);
     }
     if (der > 1.0) m.y -= 22 * dt;                  // derin su kıyıya sürükler
     // tutma: en yakın tek kara düşmanı durur ve Muhafız'la dövüşür
@@ -210,11 +214,14 @@
     const m = muhafiz;
     if (!m || mgKontrol || asama !== "oyunda") return false;
     const x = m.olu > 0 ? MG_NOBET.x : m.x, y = m.olu > 0 ? MG_NOBET.y : m.y;
-    if (Math.hypot(p.x - x, p.y - (y - 14)) > 26) return false;
+    if (Math.hypot(p.x - x, p.y - (y - 14)) > mgDokunmaYaricap()) return false;
     if (!mgBasla()) uyariGoster(m.olu > 0 ? L("Muhafız dönüyor: " + Math.ceil(m.olu) + " sn", "The Warden returns in " + Math.ceil(m.olu) + " s")
                                           : L("Muhafız Gözü doluyor: " + Math.ceil(mgBeklemeKalan) + " sn", "Warden's Eye recharging: " + Math.ceil(mgBeklemeKalan) + " s"), 1300);
     return true;
   }
+  function mgEkranOrani(){ return olcek * (canvas.clientWidth / canvas.width || 1); }   // referans birim → ekran pikseli
+  function mgDokunmaYaricap(){ return Math.min(50, Math.max(26, 24 / mgEkranOrani())); }
+  function mgBoy(){ return Math.min(2.4, Math.max(1.5, 1.2 / mgEkranOrani())); }        // küçük ekranda kahraman büyür
   function mgCiz2B(c, t){
     const m = muhafiz; if (!m || m.olu > 0) return;
     const x = m.x, y = m.y;
@@ -227,7 +234,7 @@
     const yonX = Math.sin(m.yon) >= 0 ? 1 : -1;
     const f = m.adim / 6.5, sal = m.yuruyor ? Math.sin(f) : 0, zip = m.yuruyor ? Math.abs(Math.cos(f)) * 1.2 : 0;
     const sv = m.savurma > 0 ? 1 - m.savurma / 0.28 : -1;
-    c.save(); c.translate(x, y); c.scale(yonX * 1.5, 1.5);
+    const sb = mgBoy(); c.save(); c.translate(x, y); c.scale(yonX * sb, sb);
     const bac = (x0, x1) => { c.lineCap = "round"; c.strokeStyle = K; c.lineWidth = 4.6; c.beginPath(); c.moveTo(x0, 2); c.lineTo(x1, 10.5); c.stroke();
       c.strokeStyle = "#7f5f37"; c.lineWidth = 2.6; c.stroke(); };
     bac(-2.4, -2.4 - sal * 3.2); bac(2.4, 2.4 + sal * 3.2);
@@ -261,16 +268,16 @@
       c.fillStyle = "#aef3ea"; c.font = "700 13px Poppins, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText(String(Math.ceil(m.olu)), x, y + 1);
     } else {
-      const o = m.can / mgCanSiniri(), g = 30, by = m.y - 52;
+      const o = m.can / mgCanSiniri(), g = 30, by = m.y - 52 * mgBoy() / 1.5;
       if (o < 0.999){
         c.fillStyle = "rgba(42,28,23,.75)"; c.fillRect(m.x - g / 2 - 1.5, by - 1.5, g + 3, 7);
         c.fillStyle = o > 0.35 ? "#5fd0c4" : "#e2574c"; c.fillRect(m.x - g / 2, by, g * o, 4);
       }
       if (mgHazir() && asama === "oyunda"){
         c.font = "800 12px Poppins, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-        c.fillStyle = "rgba(14,39,54,.9)"; c.beginPath(); c.arc(m.x + 18, m.y - 52, 10, 0, TAM); c.fill();
+        c.fillStyle = "rgba(14,39,54,.9)"; c.beginPath(); c.arc(m.x + 18, by, 10, 0, TAM); c.fill();
         c.strokeStyle = SR.altin; c.lineWidth = 2; c.stroke();
-        c.fillStyle = SR.altin; c.fillText("V", m.x + 18, m.y - 51.5);
+        c.fillStyle = SR.altin; c.fillText("V", m.x + 18, by + 0.5);
       }
     }
     c.restore();

@@ -1081,15 +1081,20 @@ body.mg-acik #mgHud{display:block;}
 #mgSaldir{display:none;width:86px;height:86px;border-radius:50%;justify-content:center;font-size:15px;}
 .mg-yardim{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));font-size:12px;line-height:1.5;opacity:.8;background:rgba(14,39,54,.6);
            padding:6px 10px;border-radius:10px;}
-#mgJoy{position:absolute;left:0;top:90px;bottom:0;width:42%;pointer-events:auto;display:none;}
+#mgJoy{position:absolute;left:0;top:90px;bottom:0;width:42%;pointer-events:auto;display:none;touch-action:none;}
+#mgSaldir,#mgDarbe,.mg-dugmeler{touch-action:none;}
 #mgJoyTop{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:2px solid rgba(243,236,223,.3);background:rgba(14,39,54,.35);display:none;}
 #mgJoyTop.acik{display:block;} #mgJoyTop i{position:absolute;left:30px;top:30px;width:50px;height:50px;border-radius:50%;background:rgba(243,236,223,.55);}
-@media (pointer:coarse){ #mgJoy{display:block;} #mgSaldir{display:flex;} .mg-yardim{display:none;} }
+@media (pointer:coarse){ #mgJoy{display:block;} #mgSaldir{display:flex;} .mg-yardim{display:none;} .mg-d span{display:none;}
+  #mgSure{left:max(12px,env(safe-area-inset-left));transform:none;width:min(220px,36vw);text-align:left;}
+  #mgNot{left:max(12px,env(safe-area-inset-left));transform:none;} }
+@media (pointer:coarse) and (orientation:portrait){ #mgDon,#mgOto{position:fixed;right:max(12px,env(safe-area-inset-right));min-width:96px;}
+  #mgDon{top:104px;} #mgOto{top:152px;} }
 `;
 document.head.appendChild(css);
 const hudEl = document.createElement("div"); hudEl.id = "mgHud";
 const LL = (tr, en) => (typeof DIL !== "undefined" && DIL === "en" ? en : tr);
-hudEl.innerHTML = `<div id="mgSure"><span id="mgSureAd">Muhafız Gözü</span> · <span id="mgSn">30</span><i><b id="mgSureB"></b></i></div><div id="mgNot"></div>
+hudEl.innerHTML = `<div id="mgSure"><span id="mgSureAd">${LL("Muhafız Gözü", "Warden's Eye")}</span> · <span id="mgSn">30</span><i><b id="mgSureB"></b></i></div><div id="mgNot"></div>
 <div class="mg-yardim" id="mgYardim"></div>
 <div id="mgJoy"></div><div id="mgJoyTop"><i></i></div>
 <div class="mg-dugmeler"><button class="mg-d" id="mgDon"><b></b><span>V</span></button>
@@ -1125,7 +1130,7 @@ window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (HARITA[k]){ tus[HARITA[k]] = true; e.preventDefault(); return; }
   if (e.repeat) return;
-  if (k === " " || k === "q" || k === "c"){ e.preventDefault(); IC.mgDarbe(); }
+  if (k === "q" || k === "c"){ e.preventDefault(); IC.mgDarbe(); }   // Boşluk 2B'deki gibi duraklatır
   else if (k === "e" || k === "j") IC.mgSaldir();
   else if (k === "o"){ const m = IC.muhafiz(); if (m) m.oto = !m.oto; }
   else if (k === "v" || k === "escape") IC.mgBitir("oyuncu");
@@ -1172,9 +1177,9 @@ function ilerle(dt, t){
   girdiYaz(); kare(dt, t || performance.now() / 1000);
 }
 function hudMetinleri(){
-  $("mgSureAd").textContent = LL("Muhafız Gözü", "Warden's Eye");
-  $("mgYardim").innerHTML = LL("WASD yürü · Shift koş · Sol tık / E vur · C Ağır Darbe<br>Fareyle sürükle: kamera · O otomatik · V / Esc 2B'ye dön",
-                               "WASD move · Shift run · Left click / E strike · C Heavy Blow<br>Drag: camera · O auto · V / Esc back to 2D");
+  $("mgSureAd").textContent = LL("Muhafız Gözü · ağır çekim", "Warden's Eye · slow-mo");
+  $("mgYardim").innerHTML = LL("WASD yürü · Shift koş · Sol tık / E vur · C Ağır Darbe<br>Fareyle sürükle: kamera · O otomatik · Boşluk duraklat · V / Esc 2B'ye dön",
+                               "WASD move · Shift run · Left click / E strike · C Heavy Blow<br>Drag: camera · O auto · Space pause · V / Esc back to 2D");
   $("mgDon").querySelector("b").textContent = LL("2B'ye dön", "Back to 2D");
   $("mgOto").querySelector("b").textContent = LL("Otomatik", "Auto");
   $("mgDarbe").innerHTML = LL("<b>Ağır<br>Darbe</b><span>C</span>", "<b>Heavy<br>Blow</b><span>C</span>");
@@ -1191,6 +1196,6 @@ window.addEventListener("mg-basla", () => {
 window.addEventListener("mg-bitir", () => { acik = false; cikiyor = true; for (const k in tus) tus[k] = false; joy.aktif = false; });
 window.addEventListener("mg-darbe", () => { sarsinti = Math.min(1, sarsinti + 0.5); });
 // test/kayıt: zamanı dışarıdan ilerlet
-window.GOZ3D = {kameraPoz: () => kamera ? [kamera.position.x, kamera.position.y, kamera.position.z, yaw, gecis] : null, kilit: v => { kilit = !!v; }, kare: (dt, t) => ilerle(dt, t), acikMi: () => acik, gecis: () => gecis,
+window.GOZ3D = {kameraPoz: () => kamera ? [kamera.position.x, kamera.position.y, kamera.position.z, yaw, gecis] : null, kilit: v => { kilit = !!v; }, kare: (dt, t) => { if (kurulu) ilerle(dt, t); }, acikMi: () => acik, gecis: () => gecis,
   tus: (k, v) => { tus[k] = !!v; }, kamera: (y, p, u) => { if (y != null) yaw = y; if (p != null) pitch = p; if (u != null) uzak = u; }};
 })();

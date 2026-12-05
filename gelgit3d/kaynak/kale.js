@@ -4,7 +4,7 @@
      kale surlarından ok yağar (1 / 2 / 3 ok). Kale binası 2B ve 3B'de seviyeyle değişir.
      Seviye sefer boyunca korunur ve kontrol noktasına yazılır. */
   const KG = {fiyat: [1000, 1800, 3000], can: 5, topHasar: 0.35, topAlan: 0.1, topBekleme: 0.1,
-              okSayi: [0, 1, 2, 3], okAralik: [0, 1.1, 0.9, 0.75], okMenzil: [0, 250, 285, 320], okHasar: [0, 16, 21, 27]};
+              okSayi: [0, 1, 2, 3], okAralik: [0, 0.8, 0.65, 0.55], okMenzil: [0, 500, 560, 620], okHasar: [0, 45, 60, 80]};   // okular yolun son üçte birini ve iskeleyi kapsar
   const KALE_MERKEZ = {x: 1160, y: 232};
   const KALE_KUTU = {x0: 1020, x1: 1226, y0: 150, y1: 330};
   let kaleOkSayac = 0, kaleParlama = 0, kaleIpucu = false;
