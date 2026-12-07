@@ -442,6 +442,14 @@ function korsanModel(tip){
   const kol = new THREE.Group(); kol.position.set(0.4, 1.35, 0);
   kol.add(mesh(new THREE.BoxGeometry(0.06, 0.08, 0.75), M(R.demir[0], {metalness: 0.6, roughness: 0.3}), 0, -0.25, 0.35)); ic.add(kol);
   if (agir) ic.add(rot(mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.08, 14), M(R.ahsap[1]), -0.44, 1.1, 0.1), 0, 0, Math.PI / 2));
+  if (tip.fener){   // Fenerci: sol elde parlayan fener
+    const f = new THREE.Group(); f.position.set(-0.5, 0.95, 0.22);
+    f.add(mesh(new THREE.BoxGeometry(0.2, 0.26, 0.2), M("#2b1d14")));
+    f.add(mesh(new THREE.BoxGeometry(0.15, 0.2, 0.15), new THREE.MeshBasicMaterial({color: "#ffd36b"})));
+    f.add(mesh(new THREE.ConeGeometry(0.14, 0.12, 4), M("#2b1d14"), 0, 0.19, 0));
+    const isik = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), new THREE.MeshBasicMaterial({color: "#ffcf70", transparent: true, opacity: 0.22, depthWrite: false}));
+    f.add(isik); ic.add(f);
+  }
   const bar = canBari(reis ? 2.4 : 1.1, "#8bd05f"); bar.position.y = 2.4 * s; g.add(bar);
   Object.assign(g, {b1, b2, kol, bar, deniz: false});
   return g;

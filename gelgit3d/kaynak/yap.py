@@ -73,6 +73,7 @@ rep('const SURUM = "1.14 · 03.12.2026";','const SURUM = "1.14 · Muhafız proto
 exec(open(KOK+"/gelgit3d/kaynak/yama3.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama4.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama5.py",encoding="utf-8").read())
+exec(open(KOK+"/gelgit3d/kaynak/yama6.py",encoding="utf-8").read())
 i=s.rindex('</body>')
 s=s[:i]+'<script>'+three+'</script>\n<script>'+goz+'</script>\n'+s[i:]
 open(KOK+'/gelgit3d/index.html','w',encoding='utf-8').write(s)

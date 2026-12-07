@@ -572,7 +572,7 @@ const METIN = {
     "oz.tek": "Tek hedef · hızlı atış",
     "kule.Okçu Kulesi": "Okçu Kulesi", "kule.Mancınık": "Mancınık", "kule.Zift Kazanı": "Zift Kazanı",
     "kule.Rum Ateşi": "Rum Ateşi", "kule.Balista": "Balista", "kule.Çan Kulesi": "Çan Kulesi",
-    "dus.Yağmacı": "Yağmacı", "dus.Kalkanlı": "Kalkanlı", "dus.Kayık": "Kayık", "dus.Korsan Reisi": "Korsan Reisi", "dus.Kadırga": "Kadırga",
+    "dus.Yağmacı": "Yağmacı", "dus.Kalkanlı": "Kalkanlı", "dus.Kayık": "Kayık", "dus.Korsan Reisi": "Korsan Reisi", "dus.Kadırga": "Kadırga", "dus.Fenerci": "Fenerci",
     "reis.dustu": (ad) => ad + " batırıldı!",
     "h.gunduz": "Gündüz Koyu", "h.gece": "Gece Baskını", "h.firtina": "Fırtına Kabarması", "h.gunbatimi": "Gün Batımı Koyu",
     "h.tur": (t) => " · " + t + ". tur",
@@ -678,7 +678,7 @@ const METIN = {
     "oz.tek": "Single target · fast fire",
     "kule.Okçu Kulesi": "Archer Tower", "kule.Mancınık": "Catapult", "kule.Zift Kazanı": "Tar Cauldron",
     "kule.Rum Ateşi": "Greek Fire", "kule.Balista": "Ballista", "kule.Çan Kulesi": "Bell Tower",
-    "dus.Yağmacı": "Raider", "dus.Kalkanlı": "Shieldbearer", "dus.Kayık": "Rowboat", "dus.Korsan Reisi": "Pirate Captain", "dus.Kadırga": "War Galley",
+    "dus.Yağmacı": "Raider", "dus.Kalkanlı": "Shieldbearer", "dus.Kayık": "Rowboat", "dus.Korsan Reisi": "Pirate Captain", "dus.Kadırga": "War Galley", "dus.Fenerci": "Lantern Bearer",
     "reis.dustu": (ad) => ad + " defeated!",
     "h.gunduz": "Sunlit Cove", "h.gece": "Night Raid", "h.firtina": "Storm Surge", "h.gunbatimi": "Sunset Cove",
     "h.tur": (t) => " · Round " + t,
@@ -1257,12 +1257,15 @@ const TEMA = (function(){
       {ad:"Korsan Reisi", temel:"Kalkanlı", olcek:1.55, can:1150, hiz:36, altin:70, yaricap:24, renk:R.demir[1],
        deniz:false, agir:true, reis:true, bedel:5, adimBoyu:4.6, parca:[R.demir[1], R.altin, R.dusman[1]]},
       {ad:"Kadırga", temel:"Kayık", olcek:1.7, can:900, hiz:46, altin:80, yaricap:26, renk:R.ahsap[1],
-       deniz:true, agir:true, reis:true, bedel:5, parca:[R.ahsap[1], R.ahsap[0], R.dusman[1]]}
+       deniz:true, agir:true, reis:true, bedel:5, parca:[R.ahsap[1], R.ahsap[0], R.dusman[1]]},
+      // Prototip: 2. bölgenin korsanı. Feneriyle 75 px içindeki korsanları saniyede canlarının %5'i kadar iyileştirir.
+      {ad:"Fenerci", temel:"Yağmacı", olcek:1.1, can:80, hiz:70, altin:14, yaricap:13, renk:R.dusman[1], deniz:false,
+       fener:true, adimBoyu:3.6, parca:[R.koyu[1], R.dusman[1], R.ten[1]]}
     ],
 
     // Sprite kutusu (referans birim): genişlik, yükseklik, çapa x/y
     kuleKutu:   {w: 100, h: 116, ax: 50, ay: 74},
-    dusmanKutu: function(tip){
+    dusmanKutu: function(tip){   // (fener simgesi aşağıda)
       const b = tip.deniz ? {w: 52, h: 42, ax: 24, ay: 21} : {w: 44, h: 46, ax: 22, ay: 30};
       const o = tip.olcek || 1;
       return {w: b.w * o, h: b.h * o, ax: b.ax * o, ay: b.ay * o};
@@ -1280,9 +1283,22 @@ const TEMA = (function(){
       if (d.tip.deniz) kayikCiz(c, d, t);
       else if (temel === "Kalkanlı") kalkanliCiz(c, d, t);
       else yagmaciCiz(c, d, t);
+      if (d.tip.fener) fenerSimge(c);
     }
   };
 })();
+
+function fenerSimge(c){
+  // küçük el feneri: sap, gövde, ışık
+  c.save();
+  const g = c.createRadialGradient(-11, -6, 1, -11, -6, 12);
+  g.addColorStop(0, "rgba(255,214,120,0.85)"); g.addColorStop(1, "rgba(255,190,90,0)");
+  c.fillStyle = g; c.beginPath(); c.arc(-11, -6, 12, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = "#2b1d14"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-11, -14); c.lineTo(-11, -10); c.stroke();
+  c.fillStyle = "#2b1d14"; c.fillRect(-15, -10, 8, 9);
+  c.fillStyle = "#ffd36b"; c.fillRect(-13.5, -8.5, 5, 6);
+  c.restore();
+}
 
 /* ============================================================
    SES (taslak) — tüm sesler Web Audio ile kodda üretilir; dosya ve lisans yok.
@@ -2003,7 +2019,8 @@ const SES = (function(){
   // (3) her dalganın bir karakteri vardır; 5'in katları büyük baskındır.
   const DALGA_ADI = {karma: "", hizli: "Hızlı akın", agir: "Zırhlı yürüyüş", buyuk: "Büyük baskın", reis: "Reis geliyor"};
   const KARAKTER = {5: "buyuk", 6: "hizli", 7: "agir", 9: "hizli", 10: "reis"};   // 4. dalga gelgitle tanışma; hızlı akın 6'ya alındı (1.14)
-  function dalgaKarakteri(n){ return KARAKTER[n] || "karma"; }
+  const KARAKTER_2 = {2: "hizli", 4: "agir", 6: "buyuk", 8: "hizli", 10: "reis"};   // prototip: Gece Baskını ritmi
+  function dalgaKarakteri(n){ return ((bolge - 1) % 3 === 1 ? KARAKTER_2[n] : KARAKTER[n]) || "karma"; }
   function dalgaAdi(k){ return (k && k !== "karma") ? tx("d." + k) : ""; }
   function grupla(tip, adet, enAz, enCok, aralik){
     const g = [];
@@ -2051,6 +2068,7 @@ const SES = (function(){
     const d = {n: n, karakter: karakter, kestirme: kestirme, karaRota: karaRota, sayim: sayim,
                kara: kuyrukYap(karaGrup, karaRota, guc, 0.6, 1.5),
                deniz: kuyrukYap(denizGrup, DENIZ_YOL, guc, 2.2, 2.4)};
+    fenerciKat(d, n, karaAdet, karaRota, guc);
     if (karakter === "reis"){
       // 1. harita: Korsan Reisi (kara) · 2. harita: Kadırga (deniz) · 3. harita ve sonraki turlar: ikisi
       const sira = (bolge - 1) % 3, ikisi = sira === 2 || turNo(bolge) > 1;
@@ -2066,8 +2084,37 @@ const SES = (function(){
     return d;
   }
 
-  // prototip: kara korsanları %30, kayıklar %10 daha dayanıklı; fark her bölgede 0,1 artar (en çok +0,3)
-  function KARA_CAN(t){ return t.reis ? 1 : (t.deniz ? 1.15 : 1.4) + 0.1 * Math.min(3, bolge - 1); }
+  // prototip: kara korsanları %30, kayıklar %10 daha dayanıklı; fark her bölgede 0,25 artar (en çok +0,5)
+  const DENGE = {bolgeCan: 0.25}; window.GELGIT_DENGE = DENGE;   // test kancası: bölge başına can artışı
+  function KARA_CAN(t){ return t.reis ? 1 : (t.deniz ? 1.15 : 1.4) + DENGE.bolgeCan * Math.min(2, bolge - 1); }
+  // Fenerciler kara kuyruğunun içine eşit aralıkla serpilir (ilk grubun arkasından)
+  const FENERCI = DUSMAN_TIPLERI.find(t => t.fener);
+  function fenerciKat(d, n, karaAdet, rota, guc){
+    if (!FENERCI || bolge < 2 || n < 2 || d.karakter === "reis") return;
+    const adet = Math.max(1, Math.round(karaAdet * (d.karakter === "agir" ? 0.16 : 0.1)));
+    for (let i = 0; i < adet; i++){
+      const yer = Math.min(d.kara.length, 3 + Math.floor((i + 1) * (d.kara.length - 3) / (adet + 1)));
+      d.kara.splice(yer, 0, {tip: FENERCI, rota: rota, guc: guc, bekle: 0.5});
+    }
+    d.sayim[DUSMAN_TIPLERI.indexOf(FENERCI)] = adet;
+  }
+  let fenerSayac = 0, fenerIpucu = false;
+  function fenerGuncelle(dt){
+    for (const d of dusmanlar) if (d.iyi > 0) d.iyi -= dt;
+    fenerSayac -= dt;
+    if (fenerSayac > 0) return;
+    fenerSayac = 1;
+    for (const f of dusmanlar){
+      if (!f.tip.fener || f.olu || f.mesafe < 0) continue;
+      if (!fenerIpucu){ fenerIpucu = true; uyariGoster(L("Fenerci: yanındaki korsanları iyileştirir. Önce onu düşür!", "Lantern Bearer: heals nearby pirates. Take it down first!"), 3500); }
+      for (const d of dusmanlar){
+        if (d === f || d.olu || d.tip.reis || d.tip.deniz || d.can >= d.maxCan) continue;
+        if (Math.hypot(d.x - f.x, d.y - f.y) > 75) continue;
+        d.can = Math.min(d.maxCan, d.can + d.maxCan * 0.05); d.iyi = 0.6;
+      }
+      f.fenerParla = 0.35;
+    }
+  }
   function dusmanEkle(kayit){
     const t = kayit.tip;
     dusmanlar.push({
@@ -3741,6 +3788,7 @@ const SES = (function(){
     }
     modulleriGuncelle(dt);
     mgGuncelle(dt);
+    fenerGuncelle(dt);
     kaleOklari(dt);
     if (!kaleIpucu && kaleSeviye === 0 && altin >= KG.fiyat[0] && asama === "oyunda"){ kaleIpucu = true; uyariGoster(L("Kaleyi güçlendirebilirsin: kaleye dokun", "You can upgrade the castle: tap it"), 3000); }
     if (T.guncelle) { try { T.guncelle(dt, zaman, {dusmanlar,kuleler,dalga}); } catch(e){} }
@@ -4575,7 +4623,8 @@ const SES = (function(){
     "Kalkanlı":     {ad:"dusman_kalkanli", boy:34, yuru:"agir", adim:9},
     "Korsan Reisi": {ad:"dusman_reis",     boy:52, yuru:"agir", adim:13},
     "Kayık":        {ad:"dusman_kayik",    en:46, bakis:-1},
-    "Kadırga":      {ad:"dusman_kadirga",  en:88, bakis:-1}
+    "Kadırga":      {ad:"dusman_kadirga",  en:88, bakis:-1},
+    "Fenerci":      {ad:"dusman_yagmaci",  boy:33, yuru:"kos",  adim:12}
   };
   // Yürüyüş iskeleti: gövdeden ayrılmış bacak ve kollar, pivot (görsel kutusunda 0..1) etrafında sallanır
   const ISKELET = {};
@@ -5035,8 +5084,39 @@ const SES = (function(){
     }
   }
   function dusmanCiz(c, d, x, y, t){
-    if (d.sersem > 0){ dusmanCizAsil(c, d, x, y, t); sersemCiz(c, d, x, y, t); return; }
+    if (d.tip.fener) fenerIsik(c, d, x, y, t);
     dusmanCizAsil(c, d, x, y, t);
+    if (d.sersem > 0) sersemCiz(c, d, x, y, t);
+    if (d.tip.fener) fenerEl(c, d, x, y, t);
+    if (d.iyi > 0) iyiCiz(c, d, x, y);
+  }
+  function fenerIsik(c, d, x, y, t){
+    // iyileştirme menzili: yerde sıcak bir hale ve kesikli halka (her haritada okunur)
+    const p = 0.5 + 0.5 * Math.sin(t * 5 + d.faz), parla = d.fenerParla > 0 ? 1 : 0;
+    const g = c.createRadialGradient(x, y, 6, x, y, 75);
+    g.addColorStop(0, "rgba(255,206,110," + (0.22 + 0.1 * parla).toFixed(2) + ")"); g.addColorStop(1, "rgba(255,190,90,0)");
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, 75, 75 * 0.55, 0, 0, TAM); c.fill();
+    c.save(); c.setLineDash([6, 6]); c.lineDashOffset = -t * 12;
+    c.strokeStyle = "rgba(255,214,120," + (0.45 + 0.25 * p).toFixed(2) + ")"; c.lineWidth = 1.6;
+    c.beginPath(); c.ellipse(x, y, 75, 75 * 0.55, 0, 0, TAM); c.stroke(); c.restore();
+    if (d.fenerParla > 0) d.fenerParla -= 1 / 60;
+  }
+  function fenerEl(c, d, x, y, t){
+    const yon = d.yon || 1, fx = x - 11 * yon, fy = y - 18 + Math.sin(t * 6 + d.faz) * 1.2;
+    c.save();
+    const g = c.createRadialGradient(fx, fy + 4, 1, fx, fy + 4, 10);
+    g.addColorStop(0, "rgba(255,228,150,0.95)"); g.addColorStop(1, "rgba(255,200,100,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(fx, fy + 4, 10, 0, TAM); c.fill();
+    c.strokeStyle = "#2b1d14"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(fx, fy - 4); c.lineTo(fx, fy); c.stroke();
+    c.fillStyle = "#2b1d14"; c.fillRect(fx - 4.5, fy, 9, 11);
+    c.fillStyle = "#ffe08a"; c.fillRect(fx - 3, fy + 1.6, 6, 7.6);
+    c.restore();
+  }
+  function iyiCiz(c, d, x, y){
+    const a = Math.min(1, d.iyi / 0.3), yy = y - (d.yaricap || 14) * 2.2 - (0.6 - d.iyi) * 14;
+    c.save(); c.globalAlpha = a; c.fillStyle = "#7ee07a"; c.strokeStyle = "#1d3a1a"; c.lineWidth = 1;
+    c.fillRect(x - 1.5, yy - 5, 3, 10); c.fillRect(x - 5, yy - 1.5, 10, 3);
+    c.restore();
   }
   function dusmanCizAsil(c, d, x, y, t){
     const tip = d.tip;
@@ -5259,6 +5339,7 @@ const SES = (function(){
       for (const d of dusmanlar){
         if (d.yanma > 0) isik(c, d.x, d.y - 6, 40, 0.5);
         else if (d.tip.deniz) isik(c, d.x, d.y - 8, d.tip.reis ? 54 : 30, 0.38);       // kayık feneri
+        else if (d.tip.fener){ isik(c, d.x - 11 * (d.yon || 1), d.y - 14, 34, 0.9); isik(c, d.x, d.y, 80, 0.32 + (d.fenerParla > 0 ? 0.15 : 0)); }
       }
       for (const b of toplar){ const p = Math.min(1, b.yas / TOP.ucus); isik(c, b.x0 + (b.x1 - b.x0) * p, b.y0 + (b.y1 - b.y0) * p - 600 * p * (1 - p), 60, 0.6); }
       for (const p of parcaciklar) if (p.tur === "parlama") isik(c, p.x, p.y, p.boyut * 1.8, 0.8 * (1 - p.yas / p.omur));
@@ -6090,6 +6171,14 @@ function korsanModel(tip){
   const kol = new THREE.Group(); kol.position.set(0.4, 1.35, 0);
   kol.add(mesh(new THREE.BoxGeometry(0.06, 0.08, 0.75), M(R.demir[0], {metalness: 0.6, roughness: 0.3}), 0, -0.25, 0.35)); ic.add(kol);
   if (agir) ic.add(rot(mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.08, 14), M(R.ahsap[1]), -0.44, 1.1, 0.1), 0, 0, Math.PI / 2));
+  if (tip.fener){   // Fenerci: sol elde parlayan fener
+    const f = new THREE.Group(); f.position.set(-0.5, 0.95, 0.22);
+    f.add(mesh(new THREE.BoxGeometry(0.2, 0.26, 0.2), M("#2b1d14")));
+    f.add(mesh(new THREE.BoxGeometry(0.15, 0.2, 0.15), new THREE.MeshBasicMaterial({color: "#ffd36b"})));
+    f.add(mesh(new THREE.ConeGeometry(0.14, 0.12, 4), M("#2b1d14"), 0, 0.19, 0));
+    const isik = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), new THREE.MeshBasicMaterial({color: "#ffcf70", transparent: true, opacity: 0.22, depthWrite: false}));
+    f.add(isik); ic.add(f);
+  }
   const bar = canBari(reis ? 2.4 : 1.1, "#8bd05f"); bar.position.y = 2.4 * s; g.add(bar);
   Object.assign(g, {b1, b2, kol, bar, deniz: false});
   return g;

@@ -83,8 +83,9 @@ rep("""      b.btn.classList.toggle("yeni", bolge > 1 && (KULE_TIPLERI[i].acilis
 # --- 2. Normal sıkılaştı: kara korsanları %22 daha dayanıklı, erken çağırma ödülü %40 az ---
 rep("""      maxCan: t.can*kayit.guc, can: t.can*kayit.guc,""",
     """      maxCan: t.can*kayit.guc*KARA_CAN(t), can: t.can*kayit.guc*KARA_CAN(t),""")
-rep("""  function dusmanEkle(kayit){""", """  // prototip: kara korsanları %30, kayıklar %10 daha dayanıklı; fark her bölgede 0,1 artar (en çok +0,3)
-  function KARA_CAN(t){ return t.reis ? 1 : (t.deniz ? 1.15 : 1.4) + 0.1 * Math.min(3, bolge - 1); }
+rep("""  function dusmanEkle(kayit){""", """  // prototip: kara korsanları %30, kayıklar %10 daha dayanıklı; fark her bölgede 0,25 artar (en çok +0,5)
+  const DENGE = {bolgeCan: 0.25}; window.GELGIT_DENGE = DENGE;   // test kancası: bölge başına can artışı
+  function KARA_CAN(t){ return t.reis ? 1 : (t.deniz ? 1.15 : 1.4) + DENGE.bolgeCan * Math.min(2, bolge - 1); }
   function dusmanEkle(kayit){""")
 rep("""                      odulCarpani(bolge) * (1 + nimet("erken")));""",
     """                      odulCarpani(bolge) * (1 + nimet("erken")) * 0.6);   // prototip: erken çağırma ödülü %40 az""")
