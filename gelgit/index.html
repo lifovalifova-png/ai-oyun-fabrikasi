@@ -240,7 +240,9 @@
      background:#0e2736;color:#f2c14e;border:1.5px solid rgba(242,193,78,.7);font:800 11px/16px Poppins,sans-serif;text-align:center;z-index:2;}
   .kisayol-satiri{font-size:12px;opacity:.75;margin-top:4px;}
   @media (pointer:coarse){ .kule-btn[data-kisayol]::before, .kisayol-satiri{display:none;} }
-  .kule-btn.yeni::after{content:"YENİ";position:absolute;top:-8px;right:-6px;background:var(--mercan);color:#fff;
+  .kule-btn.yeni::after{content:"YENİ";}
+  html[lang="en"] .kule-btn.yeni::after{content:"NEW";}
+  .kule-btn.yeni::after{position:absolute;top:-8px;right:-6px;background:var(--mercan);color:#fff;
                 font-size:10px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:999px;
                 border:1.5px solid var(--kontur);}
   @media (max-width:600px){ #gnKartlar{flex-direction:column;gap:8px;} .ganimet-kart{padding:10px 12px;} }
@@ -1260,7 +1262,7 @@ function depoYaz(k, v){
   localStorage.setItem(k, v);
   try { if (window.__cgVeri) window.__cgVeri.setItem(k, v); } catch(e){}
 }
-const SURUM = "1.15 · 08.12.2026";
+const SURUM = "1.15.1 · 08.12.2026";
 const SES = (function(){
   let ac = null, ana = null, gurultu = null, kapali = false, muzikKapali = false, muzikG = null, efektG = null;
   // Ses seviyeleri (0..1): müzik dosyaları efektlerden çok yüksek kaydedildiği için müzik tabanı düşük

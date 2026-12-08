@@ -1,0 +1,67 @@
+name: Gelgit Kalesi -> itch.io
+
+# main'de gelgit/ klasörü değişince oyunu itch.io sayfasına otomatik yükler.
+# Gerekenler (bir kez):
+#   Settings > Secrets and variables > Actions > Secrets:   BUTLER_API_KEY  (itch.io > Settings > API keys)
+#   Settings > Secrets and variables > Actions > Variables: ITCH_PROJECT    (ör. lifova/ebb-and-siege)
+# İkisi yoksa iş akışı hiçbir şey yüklemeden başarıyla biter.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'gelgit/index.html'
+      - 'gelgit/muzik/**'
+  workflow_dispatch:
+
+concurrency:
+  group: gelgit-itch
+  cancel-in-progress: false
+
+jobs:
+  itch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Ayarlar var mı?
+        id: ayar
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_PROJECT: ${{ vars.ITCH_PROJECT }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_PROJECT" ]; then
+            echo "BUTLER_API_KEY veya ITCH_PROJECT tanımlı değil; itch.io yüklemesi atlandı."
+            echo "hazir=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "hazir=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ayar.outputs.hazir == '1'
+
+      - name: Paketi hazırla
+        if: steps.ayar.outputs.hazir == '1'
+        id: paket
+        run: |
+          mkdir -p itch_paket
+          cp gelgit/index.html itch_paket/
+          cp -r gelgit/muzik itch_paket/
+          SURUM=$(grep -oE 'const SURUM = "[^"]+"' gelgit/index.html | sed -E 's/const SURUM = "([^ ]+).*/\1/')
+          echo "surum=${SURUM:-bilinmiyor}" >> "$GITHUB_OUTPUT"
+          ls -la itch_paket
+
+      - name: butler kur
+        if: steps.ayar.outputs.hazir == '1'
+        run: |
+          curl -sSfL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler_bin
+          chmod +x butler_bin/butler
+          ./butler_bin/butler -V
+
+      - name: itch.io'ya yükle
+        if: steps.ayar.outputs.hazir == '1'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_PROJECT: ${{ vars.ITCH_PROJECT }}
+        run: |
+          ./butler_bin/butler push itch_paket "$ITCH_PROJECT:html5" --userversion "${{ steps.paket.outputs.surum }}"
