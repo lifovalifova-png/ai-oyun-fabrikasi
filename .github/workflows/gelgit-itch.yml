@@ -3,8 +3,8 @@ name: Gelgit Kalesi -> itch.io
 # main'de gelgit/ klasörü değişince oyunu itch.io sayfasına otomatik yükler.
 # Gerekenler (bir kez):
 #   Settings > Secrets and variables > Actions > Secrets:   BUTLER_API_KEY  (itch.io > Settings > API keys)
-#   Settings > Secrets and variables > Actions > Variables: ITCH_PROJECT    (ör. lifova/ebb-and-siege)
-# İkisi yoksa iş akışı hiçbir şey yüklemeden başarıyla biter.
+#   (İsteğe bağlı) Variables: ITCH_PROJECT — varsayılan: ebb-and-siege/ebb-and-siege
+# Anahtar yoksa iş akışı hiçbir şey yüklemeden başarıyla biter.
 
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
         id: ayar
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
-          ITCH_PROJECT: ${{ vars.ITCH_PROJECT }}
+          ITCH_PROJECT: ${{ vars.ITCH_PROJECT || 'ebb-and-siege/ebb-and-siege' }}
         run: |
           if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_PROJECT" ]; then
             echo "BUTLER_API_KEY veya ITCH_PROJECT tanımlı değil; itch.io yüklemesi atlandı."
@@ -62,6 +62,6 @@ jobs:
         if: steps.ayar.outputs.hazir == '1'
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
-          ITCH_PROJECT: ${{ vars.ITCH_PROJECT }}
+          ITCH_PROJECT: ${{ vars.ITCH_PROJECT || 'ebb-and-siege/ebb-and-siege' }}
         run: |
           ./butler_bin/butler push itch_paket "$ITCH_PROJECT:html5" --userversion "${{ steps.paket.outputs.surum }}"
