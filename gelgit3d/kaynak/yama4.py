@@ -1,5 +1,5 @@
 # yap.py içinden exec ile çalışır: kısayollar (prototip)
-# 1-6: kule seç; imleç haritadaysa o noktaya hemen kur. K: kale menüsü (açıkken U güçlendirir). X: seçili kuleyi sat.
+# 1-6: yalnız kule seçer (kurmak için haritaya tıkla). K: kale menüsü (açıkken U güçlendirir). X: seçili kuleyi sat.
 # Kule düğmelerinde rakam rozeti; menüde kısayol satırı.
 rep("""    // Yeni kule kur — §5 yerleşim kuralları + mendirek kaideleri
     const hata = yerlesimKontrol(p);""", """    kurNoktada(p);
@@ -9,9 +9,7 @@ rep("""    // Yeni kule kur — §5 yerleşim kuralları + mendirek kaideleri
     const hata = yerlesimKontrol(p);""")
 rep("""      if (n && n <= acikKuleSayisi()){ seciliKuleTipi = n - 1; kuleMenusuKapat(); hudGuncelle(); }""",
 """      if (n && n <= acikKuleSayisi()){
-        seciliKuleTipi = n - 1; kuleMenusuKapat(); kaleMenuKapat(); hudGuncelle();
-        if (imlec){ const once = kuleler.length; kurNoktada(imlec); if (kuleler.length === once) SES.cal("tik"); }   // imleç haritadaysa oraya kur
-        else SES.cal("tik");
+        seciliKuleTipi = n - 1; kuleMenusuKapat(); kaleMenuKapat(); hudGuncelle(); SES.cal("tik");
       }""")
 rep("""    if (k === "v"){ mgBasla(); return; }""", """    if (k === "v"){ mgBasla(); return; }
     if (k === "k"){ const m = document.getElementById("kaleMenu"); if (m.classList.contains("gizli")) kaleMenuAc(); else kaleMenuKapat(); return; }
@@ -26,6 +24,6 @@ rep("  /* Kale menüsü (prototip) */", """  /* Kısayol rozetleri (prototip): y
   .kisayol-satiri{font-size:12px;opacity:.75;margin-top:4px;}
   @media (pointer:coarse){ .kisayol-satiri{display:none;} }
   /* Kale menüsü (prototip) */""")
-rep('<p class="ikincil-metin" data-i18n="oyun.ipucu2">', '<p class="ikincil-metin kisayol-satiri" data-i18n="oyun.kisayol">Kısayollar: 1-6 kule (imleç haritadaysa oraya kurar) · Q Kale Topu · V Muhafız Gözü · K Kale · U yükselt · X sat · Enter dalga · F hız · Boşluk duraklat</p>\n      <p class="ikincil-metin" data-i18n="oyun.ipucu2">')
-rep('    "oyun.ipucu2": "Kaleye dokun:', '    "oyun.kisayol": "Kısayollar: 1-6 kule (imleç haritadaysa oraya kurar) · Q Kale Topu · V Muhafız Gözü · K Kale · U yükselt · X sat · Enter dalga · F hız · Boşluk duraklat",\n    "oyun.ipucu2": "Kaleye dokun:')
-rep('    "oyun.ipucu2": "Tap the castle:', '    "oyun.kisayol": "Shortcuts: 1-6 tower (builds at the cursor if it is over the map) · Q Castle Cannon · V Warden\\\'s Eye · K Castle · U upgrade · X sell · Enter wave · F speed · Space pause",\n    "oyun.ipucu2": "Tap the castle:')
+rep('<p class="ikincil-metin" data-i18n="oyun.ipucu2">', '<p class="ikincil-metin kisayol-satiri" data-i18n="oyun.kisayol">Kısayollar: 1-6 kule seç · Q Kale Topu · V Muhafız Gözü · K Kale · U yükselt · X sat · Enter dalga · F hız · Boşluk duraklat</p>\n      <p class="ikincil-metin" data-i18n="oyun.ipucu2">')
+rep('    "oyun.ipucu2": "Kaleye dokun:', '    "oyun.kisayol": "Kısayollar: 1-6 kule seç · Q Kale Topu · V Muhafız Gözü · K Kale · U yükselt · X sat · Enter dalga · F hız · Boşluk duraklat",\n    "oyun.ipucu2": "Kaleye dokun:')
+rep('    "oyun.ipucu2": "Tap the castle:', '    "oyun.kisayol": "Shortcuts: 1-6 pick tower · Q Castle Cannon · V Warden\\\'s Eye · K Castle · U upgrade · X sell · Enter wave · F speed · Space pause",\n    "oyun.ipucu2": "Tap the castle:')

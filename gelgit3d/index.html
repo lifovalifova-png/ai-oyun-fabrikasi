@@ -434,7 +434,7 @@
       <svg class="dalga-susu" viewBox="0 0 120 12" aria-hidden="true"><path d="M2 6c10-7 18 7 28 0s18 7 28 0 18 7 28 0 18 7 28 0" fill="none" stroke="#6fd1c6" stroke-width="2.4" stroke-linecap="round"/></svg>
       <p id="menuAciklama" data-i18n="oyun.aciklama">Gelgit yükselince kumsaldaki kuleler susar, korsan kayıkları deniz kapısına yönelir. Her 10 dalgada yeni bölge; her yeni haritada yeni yollar, yeni silah ve daha güçlü kuleler.</p>
       <p class="ikincil-metin" data-i18n="oyun.ipucu">Kule seç, haritaya dokunup kur. Kumsal ucuzdur ama su basar; denizdeki taş kaideler hiç batmaz. Zor anda Kale Topu'nu ateşle.</p>
-      <p class="ikincil-metin kisayol-satiri" data-i18n="oyun.kisayol">Kısayollar: 1-6 kule (imleç haritadaysa oraya kurar) · Q Kale Topu · V Muhafız Gözü · K Kale · U yükselt · X sat · Enter dalga · F hız · Boşluk duraklat</p>
+      <p class="ikincil-metin kisayol-satiri" data-i18n="oyun.kisayol">Kısayollar: 1-6 kule seç · Q Kale Topu · V Muhafız Gözü · K Kale · U yükselt · X sat · Enter dalga · F hız · Boşluk duraklat</p>
       <p class="ikincil-metin" data-i18n="oyun.ipucu2">Kaleye dokun: 1000 altından başlayan güçlendirmeyle kale ok atar, top sertleşir, +5 can. Muhafız kale önünde kendi savaşır; Muhafız Gözü dolunca 3B'de onu sen yönet.</p>
       <p class="ikincil-metin cevir-ipucu" data-i18n="menu.cevir">Telefonu yan çevirirsen harita büyür.</p>
       <p class="ikincil-metin" id="menuEnIyi"></p>
@@ -527,7 +527,7 @@ const METIN = {
   tr: {
     "oyun.ad": "Gelgit Kalesi",
     "oyun.aciklama": "Gelgit yükselince kumsaldaki kuleler susar, korsan kayıkları deniz kapısına yönelir. Her 10 dalgada yeni bölge; her yeni haritada yeni yollar, yeni silah ve daha güçlü kuleler.",
-    "oyun.kisayol": "Kısayollar: 1-6 kule (imleç haritadaysa oraya kurar) · Q Kale Topu · V Muhafız Gözü · K Kale · U yükselt · X sat · Enter dalga · F hız · Boşluk duraklat",
+    "oyun.kisayol": "Kısayollar: 1-6 kule seç · Q Kale Topu · V Muhafız Gözü · K Kale · U yükselt · X sat · Enter dalga · F hız · Boşluk duraklat",
     "oyun.ipucu2": "Kaleye dokun: 1000 altından başlayan güçlendirmeyle kale ok atar, top sertleşir, +5 can. Muhafız kale önünde kendi savaşır; Muhafız Gözü dolunca 3B\'de onu sen yönet.",
     "oyun.ipucu": "Kule seç, haritaya dokunup kur. Kumsal ucuzdur ama su basar; denizdeki taş kaideler hiç batmaz. Zor anda Kale Topu'nu ateşle.",
     "menu.cevir": "Telefonu yan çevirirsen harita büyür.",
@@ -633,7 +633,7 @@ const METIN = {
   en: {
     "oyun.ad": "Ebb & Siege",
     "oyun.aciklama": "When the tide comes in, beach towers fall silent and pirate boats sail for the sea gate. Every 10 waves a new region; every new map brings new roads, a new weapon and stronger towers.",
-    "oyun.kisayol": "Shortcuts: 1-6 tower (builds at the cursor if it is over the map) · Q Castle Cannon · V Warden\'s Eye · K Castle · U upgrade · X sell · Enter wave · F speed · Space pause",
+    "oyun.kisayol": "Shortcuts: 1-6 pick tower · Q Castle Cannon · V Warden\'s Eye · K Castle · U upgrade · X sell · Enter wave · F speed · Space pause",
     "oyun.ipucu2": "Tap the castle: upgrades from 1000 gold make it shoot arrows, hit harder with the cannon and add +5 lives. The Warden fights by the castle on his own; when Warden\'s Eye is ready, take control of him in 3D.",
     "oyun.ipucu": "Pick a tower and tap the map to build. The beach is cheap but floods; stone pillars out at sea never sink. Fire the Castle Cannon when things get tight.",
     "menu.cevir": "Turn your phone sideways for a bigger map.",
@@ -3100,9 +3100,7 @@ const SES = (function(){
       const m = /^(Digit|Numpad)([1-9])$/.exec(e.code || "");
       const n = m ? +m[2] : ((k >= "1" && k <= "9") ? +k : 0);
       if (n && n <= acikKuleSayisi()){
-        seciliKuleTipi = n - 1; kuleMenusuKapat(); kaleMenuKapat(); hudGuncelle();
-        if (imlec){ const once = kuleler.length; kurNoktada(imlec); if (kuleler.length === once) SES.cal("tik"); }   // imleç haritadaysa oraya kur
-        else SES.cal("tik");
+        seciliKuleTipi = n - 1; kuleMenusuKapat(); kaleMenuKapat(); hudGuncelle(); SES.cal("tik");
       }
     }
   });
