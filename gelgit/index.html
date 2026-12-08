@@ -235,6 +235,11 @@
   .ganimet-kart b i{font-style:normal;color:var(--altin);font-size:13px;}
   .ganimet-kart .metin{font-size:13px;line-height:1.4;opacity:.85;}
   .kule-btn{position:relative;}
+  /* Kısayol rozetleri: yalnız fareli/klavyeli cihazlarda */
+  .kule-btn[data-kisayol]::before{content:attr(data-kisayol);position:absolute;top:-7px;left:-6px;width:19px;height:19px;border-radius:6px;
+     background:#0e2736;color:#f2c14e;border:1.5px solid rgba(242,193,78,.7);font:800 11px/16px Poppins,sans-serif;text-align:center;z-index:2;}
+  .kisayol-satiri{font-size:12px;opacity:.75;margin-top:4px;}
+  @media (pointer:coarse){ .kule-btn[data-kisayol]::before, .kisayol-satiri{display:none;} }
   .kule-btn.yeni::after{content:"YENİ";position:absolute;top:-8px;right:-6px;background:var(--mercan);color:#fff;
                 font-size:10px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:999px;
                 border:1.5px solid var(--kontur);}
@@ -403,6 +408,7 @@
       <h1 id="menuBaslik" data-i18n="oyun.ad">Gelgit Kalesi</h1>
       <svg class="dalga-susu" viewBox="0 0 120 12" aria-hidden="true"><path d="M2 6c10-7 18 7 28 0s18 7 28 0 18 7 28 0 18 7 28 0" fill="none" stroke="#6fd1c6" stroke-width="2.4" stroke-linecap="round"/></svg>
       <p id="menuAciklama" data-i18n="oyun.aciklama">Gelgit yükselince kumsaldaki kuleler susar, korsan kayıkları deniz kapısına yönelir. Her 10 dalgada yeni bölge; her yeni haritada yeni yollar, yeni silah ve daha güçlü kuleler.</p>
+      <p class="ikincil-metin kisayol-satiri" data-i18n="oyun.kisayol">Kısayollar: 1-6 kule seç · U yükselt · X sat · Esc kapat · Q Kale Topu · Enter dalga · F hız · Boşluk duraklat · M ses</p>
       <p class="ikincil-metin" data-i18n="oyun.ipucu">Kule seç, haritaya dokunup kur. Kumsal ucuzdur ama su basar; denizdeki taş kaideler hiç batmaz. Zor anda Kale Topu'nu ateşle.</p>
       <p class="ikincil-metin cevir-ipucu" data-i18n="menu.cevir">Telefonu yan çevirirsen harita büyür.</p>
       <p class="ikincil-metin" id="menuEnIyi"></p>
@@ -495,6 +501,7 @@ const METIN = {
   tr: {
     "oyun.ad": "Gelgit Kalesi",
     "oyun.aciklama": "Gelgit yükselince kumsaldaki kuleler susar, korsan kayıkları deniz kapısına yönelir. Her 10 dalgada yeni bölge; her yeni haritada yeni yollar, yeni silah ve daha güçlü kuleler.",
+    "oyun.kisayol": "Kısayollar: 1-6 kule seç · U yükselt · X sat · Esc kapat · Q Kale Topu · Enter dalga · F hız · Boşluk duraklat · M ses",
     "oyun.ipucu": "Kule seç, haritaya dokunup kur. Kumsal ucuzdur ama su basar; denizdeki taş kaideler hiç batmaz. Zor anda Kale Topu'nu ateşle.",
     "menu.cevir": "Telefonu yan çevirirsen harita büyür.",
     "menu.enIyi": (s, u) => "En iyi skor: " + s + (u ? " · en uzak bölge: " + u : ""),
@@ -596,6 +603,7 @@ const METIN = {
   en: {
     "oyun.ad": "Ebb & Siege",
     "oyun.aciklama": "When the tide comes in, beach towers fall silent and pirate boats sail for the sea gate. Every 10 waves a new region; every new map brings new roads, a new weapon and stronger towers.",
+    "oyun.kisayol": "Shortcuts: 1-6 pick tower · U upgrade · X sell · Esc close · Q Castle Cannon · Enter wave · F speed · Space pause · M sound",
     "oyun.ipucu": "Pick a tower and tap the map to build. The beach is cheap but floods; stone pillars out at sea never sink. Fire the Castle Cannon when things get tight.",
     "menu.cevir": "Turn your phone sideways for a bigger map.",
     "menu.enIyi": (s, u) => "Best score: " + s + (u ? " · furthest region: " + u : ""),
@@ -1252,7 +1260,7 @@ function depoYaz(k, v){
   localStorage.setItem(k, v);
   try { if (window.__cgVeri) window.__cgVeri.setItem(k, v); } catch(e){}
 }
-const SURUM = "1.14 · 03.12.2026";
+const SURUM = "1.15 · 08.12.2026";
 const SES = (function(){
   let ac = null, ana = null, gurultu = null, kapali = false, muzikKapali = false, muzikG = null, efektG = null;
   // Ses seviyeleri (0..1): müzik dosyaları efektlerden çok yüksek kaydedildiği için müzik tabanı düşük
@@ -2555,17 +2563,19 @@ const SES = (function(){
     const k = e.key.toLowerCase();
     if (k === "m"){ document.getElementById("sesBtn").click(); return; }
     if (asama !== "oyunda") return;
+    if (k === "escape"){ if (yetenek && yetenek.hedefleme) yetenekSec(); kuleMenusuKapat(); return; }
     if (k === " " || k === "p"){ e.preventDefault(); duraklatAyarla(!duraklatildi); }
     else if (duraklatildi) return;
     else if (k === "f") document.getElementById("hizBtn").click();
     else if (k === "q") yetenekSec();
     else if (k === "enter"){ e.preventDefault(); dalgayiCagir(); }
     else if (k === "u"){ if (seciliKule) KM.kmYukselt.click(); }
+    else if (k === "x" || k === "delete"){ if (seciliKule) KM.kmSat.click(); }
     else {
       // rakam tuşları fiziksel konuma göre (AZERTY'de de çalışır)
       const m = /^(Digit|Numpad)([1-9])$/.exec(e.code || "");
       const n = m ? +m[2] : ((k >= "1" && k <= "9") ? +k : 0);
-      if (n && n <= acikKuleSayisi()){ seciliKuleTipi = n - 1; kuleMenusuKapat(); hudGuncelle(); }
+      if (n && n <= acikKuleSayisi()){ seciliKuleTipi = n - 1; kuleMenusuKapat(); hudGuncelle(); SES.cal("tik"); }   // yalnız seçer; kurmak için haritaya tıkla
     }
   });
 
@@ -2736,7 +2746,7 @@ const SES = (function(){
     panel.innerHTML = "";
     KULE_TIPLERI.forEach((k,i)=>{
       const b = document.createElement("button");
-      b.className = "kule-btn"; b.title = kuleAdi(k);
+      b.className = "kule-btn"; b.title = kuleAdi(k) + " (" + (i + 1) + ")"; b.dataset.kisayol = i + 1;
       const ikon = document.createElement("canvas");
       ikon.width = 92; ikon.height = 92;
       const yazi = document.createElement("span");
@@ -4890,7 +4900,7 @@ const SES = (function(){
     document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = tx(el.dataset.i18n); });
     document.querySelectorAll("[data-i18n-title]").forEach(el => { const v = tx(el.dataset.i18nTitle); el.title = v; el.setAttribute("aria-label", v); });
     document.querySelectorAll("[data-dil]").forEach(b => b.classList.toggle("secili", b.dataset.dil === DIL));
-    kuleButonlari.forEach((b, i) => { const ad = kuleAdi(KULE_TIPLERI[i]); b.ad.textContent = ad; b.btn.title = ad; });
+    kuleButonlari.forEach((b, i) => { const ad = kuleAdi(KULE_TIPLERI[i]); b.ad.textContent = ad; b.btn.title = ad + " (" + (i + 1) + ")"; });
     dusmanCipleri.forEach(c => { const tip = DUSMAN_TIPLERI.find(x => x.ad === c.kutu.dataset.tip); if (tip) c.kutu.title = dusmanAdi(tip); });
     menuEnIyiYaz(); hudGuncelle(); yetenekMetniGuncelle(); onizlemeTazele();
     kartImza = ""; kuleMenusuTazele();
