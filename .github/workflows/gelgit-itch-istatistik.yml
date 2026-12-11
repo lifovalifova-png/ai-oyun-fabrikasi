@@ -1,0 +1,68 @@
+name: Gelgit Kalesi -> itch.io istatistik
+
+# Her gün itch.io API'sinden Ebb & Siege sayılarını alır ve
+# `istatistik` dalındaki itch_istatistik.csv dosyasına bir satır ekler.
+# Anahtar: BUTLER_API_KEY secret'ı (itch.io API anahtarı). Günlük e-posta raporu bu dosyayı okur.
+
+on:
+  schedule:
+    - cron: '7 17 * * *'   # 20:07 İstanbul
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gelgit-itch-istatistik
+  cancel-in-progress: false
+
+jobs:
+  istatistik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sayıları al
+        id: al
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          OYUN_ID: '5554719'
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then echo "BUTLER_API_KEY yok"; exit 1; fi
+          curl -sSf "https://itch.io/api/1/${BUTLER_API_KEY}/my-games" -o oyunlar.json
+          python3 - <<'PY'
+          import json, os, datetime
+          d = json.load(open('oyunlar.json'))
+          oyun = next((g for g in d.get('games', []) if str(g.get('id')) == os.environ['OYUN_ID']), None)
+          if not oyun:
+              raise SystemExit('oyun bulunamadı; dönen alanlar: ' + ','.join(d.keys()))
+          tarih = (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).strftime('%Y-%m-%d %H:%M')
+          satir = [tarih, oyun.get('views_count', 0), oyun.get('downloads_count', 0), oyun.get('purchases_count', 0), oyun.get('published', '')]
+          open('satir.csv', 'w').write(','.join(str(x) for x in satir) + '\n')
+          print('satır:', ','.join(str(x) for x in satir))
+          PY
+          rm -f oyunlar.json
+
+      - uses: actions/checkout@v4
+        with:
+          path: depo
+          fetch-depth: 1
+
+      - name: istatistik dalına yaz
+        run: |
+          cd depo
+          git config user.name "gelgit-istatistik"
+          git config user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin istatistik >/dev/null; then
+            git fetch --depth 1 origin istatistik
+            git checkout -B istatistik origin/istatistik
+          else
+            git checkout --orphan istatistik
+            git rm -rqf .
+            printf 'Ebb & Siege itch.io günlük sayıları (toplam). Kaynak: itch.io API my-games.\n' > README.md
+            echo "tarih_istanbul,goruntulenme,indirme_oynanma,satin_alma,yayinda" > itch_istatistik.csv
+          fi
+          cat ../satir.csv >> itch_istatistik.csv
+          git add README.md itch_istatistik.csv
+          git commit -qm "itch istatistik $(date -u +%F)"
+          git push -q origin istatistik
+          tail -3 itch_istatistik.csv
