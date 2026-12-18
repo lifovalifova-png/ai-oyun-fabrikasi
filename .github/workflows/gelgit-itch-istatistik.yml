@@ -1,12 +1,15 @@
 name: Gelgit Kalesi -> itch.io istatistik
 
-# Her gün itch.io API'sinden Ebb & Siege sayılarını alır ve
+# Günde iki kez itch.io API'sinden Ebb & Siege sayılarını alır ve
 # `istatistik` dalındaki itch_istatistik.csv dosyasına bir satır ekler.
+# itch "çok fazla istek" (429) ya da geçici hata verirse bekleyip 6 kez dener.
+# GitHub zamanlamaları saatlerce gecikebildiği için iki çalışma var; rapor günün son satırını kullanır.
 # Anahtar: BUTLER_API_KEY secret'ı (itch.io API anahtarı). Günlük e-posta raporu bu dosyayı okur.
 
 on:
   schedule:
-    - cron: '7 17 * * *'   # 20:07 İstanbul
+    - cron: '13 5 * * *'   # 08:13 İstanbul
+    - cron: '41 13 * * *'  # 16:41 İstanbul
   workflow_dispatch:
 
 permissions:
@@ -19,7 +22,7 @@ concurrency:
 jobs:
   istatistik:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     steps:
       - name: Sayıları al
         id: al
@@ -28,7 +31,16 @@ jobs:
           OYUN_ID: '5554719'
         run: |
           if [ -z "$BUTLER_API_KEY" ]; then echo "BUTLER_API_KEY yok"; exit 1; fi
-          curl -sSf "https://itch.io/api/1/${BUTLER_API_KEY}/my-games" -o oyunlar.json
+          bekle=30
+          for deneme in 1 2 3 4 5 6; do
+            kod=$(curl -sS -o oyunlar.json -w '%{http_code}' "https://itch.io/api/1/${BUTLER_API_KEY}/my-games" || echo 000)
+            if [ "$kod" = "200" ]; then echo "deneme $deneme: tamam"; break; fi
+            echo "deneme $deneme: HTTP $kod, ${bekle} sn bekleniyor"
+            rm -f oyunlar.json
+            if [ "$deneme" = "6" ]; then echo "itch.io API'si 6 denemede cevap vermedi"; exit 1; fi
+            sleep $bekle
+            bekle=$((bekle * 2))
+          done
           python3 - <<'PY'
           import json, os, datetime
           d = json.load(open('oyunlar.json'))
