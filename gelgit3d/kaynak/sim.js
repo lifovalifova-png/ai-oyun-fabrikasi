@@ -4,8 +4,8 @@
      3B (Muhafız Gözü): Kale Topu gibi dolan bir yetenek. Açılınca kamera kahramanın arkasına iner, kontrol oyuncuya geçer,
          nöbet alanı sınırı kalkar, Ağır Darbe açılır. Süre bitince 2B'ye dönülür, yetenek yeniden dolmaya başlar.
      Muhafız destekçidir: yakınındaki kuleler daha hızlı atar (sancak), en çok bir düşmanı tutar, hafif vurur.
-     Ganimet: Uzun nöbet (3B süresi +10 sn), Altın sancak (daha çabuk dolar), Bronz zırh (can +%40, çabuk döner). */
-  const MG = {sure: 20, bekleme: 45, ilkBekleme: 8, hiz: 68, kosu: 1.45, can: 150, hasar: 12, atis: 0.55, menzil: 32, aci: 1.1,
+     Ganimet: Uzun nöbet (3B süresi +10 sn; temel süre 30 sn), Altın sancak (daha çabuk dolar), Bronz zırh (can +%40, çabuk döner). */
+  const MG = {sure: 30, bekleme: 45, ilkBekleme: 8, hiz: 68, kosu: 1.45, can: 150, hasar: 12, atis: 0.55, menzil: 32, aci: 1.1,
               aura: 130, auraHiz: 1.3, darbeBekleme: 5, darbeYaricap: 72, darbeHasar: 2.4, sersem: 1.3, itme: 45,
               nobetAlan: 230, dogus: 12, nobetBonus: 10};
   // Muhafız Gözü ödülü: 3B açıkken dünya ağır çekime girer (Muhafız tam hızda kalır), kılıç %70 sert keser,
@@ -77,12 +77,13 @@
     const m = muhafiz; if (!m || m.olu > 0 || m.sayac > 0 || duraklatildi) return false;
     m.sayac = MG.atis; m.savurma = 0.28;
     const h = MG.hasar * gucCarpani(Math.max(1, dalga)) * (mgKontrol ? MG_GOZ_HASAR : 1);
-    let vurdu = false;
+    let vurdu = false, kivilcim = 0;
     for (let i = dusmanlar.length - 1; i >= 0; i--){
       const d = dusmanlar[i], dx = d.x - m.x, dy = d.y - m.y, uz = Math.hypot(dx, dy);
       if (uz > mgErim(d)) continue;
       let fark = Math.atan2(dx, dy) - m.yon; fark = (fark + Math.PI * 3) % TAM - Math.PI;
       if (Math.abs(fark) > MG.aci && uz > 12) continue;
+      if (!mgKontrol && kivilcim++ < 3) patlamaEkle(d.x, d.y - 10, "#ffd27a", 4);   // 2B vuruş kıvılcımı
       hasarVer(d, h, 0, false, null); vurdu = true;
     }
     if (mgKontrol || vurdu) SES.cal(vurdu ? "kilicVur" : "savur");
@@ -255,6 +256,16 @@
     c.beginPath(); c.arc(0.5, -12, 5, 0, TAM); SANAT.boya(c, SR.ten[1], 1.6);
     c.beginPath(); c.arc(0.5, -12.6, 5.4, Math.PI + 0.05, TAM - 0.05); c.lineTo(6, -11.4); c.lineTo(-5, -11.4); c.closePath(); SANAT.boya(c, "#c98a3c", 1.4);
     c.fillStyle = K; c.beginPath(); c.arc(3.2, -11, 0.95, 0, TAM); c.fill();
+    // savuruş yayı: kılıcın önünde parlayan hilal
+    if (sv >= 0){
+      const a0 = -1.35 + sv * 0.4, a1 = -1.35 + 0.7 + sv * 2.1;   // önden yukarıdan aşağı
+      c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round";
+      c.globalAlpha = 0.65 * (1 - sv * 0.7); c.strokeStyle = "#ffd27a"; c.lineWidth = 8;
+      c.beginPath(); c.arc(2, -3, 12, a0, a1); c.stroke();
+      c.globalAlpha = 1 - sv * 0.6; c.strokeStyle = "#fff6dc"; c.lineWidth = 3.2;
+      c.beginPath(); c.arc(2, -3, 13.5, a0, a1); c.stroke();
+      c.restore();
+    }
     c.restore();
   }
   function mgUst2B(c, t){

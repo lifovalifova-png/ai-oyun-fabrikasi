@@ -25,10 +25,12 @@ const alcakUst = px => 300 + px / 1280 * 48, alcakAlt = px => 492 + px / 1280 * 
 const zeminY = (x, z) => IC.zemin(PX(x), PY(z));
 
 let kurulu = false, renderer, sahne, kamera, gunes, su, suGeo, suTaban, suRenk, zeminMesh, sonSu = -1, sonBolge = -1;
+let envCarpan = 1, gokMesh, hemi, kenarIsik, mhIsik = null, yildizlar = null, tema3 = "", simsek = 0, simsekSayac = 6;
 const malz = {};
 const renk = c => new THREE.Color(c);
-function M(c, opt){ const k = c + (opt ? JSON.stringify(opt) : ""); if (!malz[k]) malz[k] = new THREE.MeshStandardMaterial(Object.assign({color: renk(c), roughness: 0.85,
-  envMapIntensity: opt && opt.metalness > 0.4 ? 1.0 : 0.25}, opt || {})); return malz[k]; }
+function M(c, opt){ const k = c + (opt ? JSON.stringify(opt) : ""); if (!malz[k]){ const taban = opt && opt.metalness > 0.4 ? 1.0 : 0.25;
+  malz[k] = new THREE.MeshStandardMaterial(Object.assign({color: renk(c), roughness: 0.85, envMapIntensity: taban * envCarpan}, opt || {}));
+  if (!(opt && "envMapIntensity" in opt)) malz[k].userData.envTaban = taban; } return malz[k]; }
 function mesh(geo, mat, x, y, z, golge){ const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = golge !== false; m.receiveShadow = true; return m; }
 function rot(m, x, y, z){ m.rotation.set(x || 0, y || 0, z || 0); return m; }
 
@@ -51,14 +53,22 @@ function kur(){
     gokRenk[i * 3] = c.r; gokRenk[i * 3 + 1] = c.g; gokRenk[i * 3 + 2] = c.b;
   }
   gokGeo.setAttribute("color", new THREE.BufferAttribute(gokRenk, 3));
-  sahne.add(new THREE.Mesh(gokGeo, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.BackSide, fog: false})));
-  sahne.add(new THREE.HemisphereLight("#fff4dc", "#55786a", 0.7));
+  gokMesh = new THREE.Mesh(gokGeo, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.BackSide, fog: false})); sahne.add(gokMesh);
+  hemi = new THREE.HemisphereLight("#fff4dc", "#55786a", 0.7); hemi.taban = 0.7; sahne.add(hemi);
+  // gece yıldızları (yalnız gece haritasında görünür)
+  { const n = 420, yp = new Float32Array(n * 3); let tohum = 7;
+    const r = () => ((tohum = (tohum * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < n; i++){ const a = r() * TAM, e = 0.12 + r() * 1.35, R0 = 280;
+      yp[i * 3] = Math.cos(a) * Math.cos(e) * R0; yp[i * 3 + 1] = Math.sin(e) * R0; yp[i * 3 + 2] = Math.sin(a) * Math.cos(e) * R0; }
+    const yg = new THREE.BufferGeometry(); yg.setAttribute("position", new THREE.BufferAttribute(yp, 3));
+    yildizlar = new THREE.Points(yg, new THREE.PointsMaterial({color: "#ffffff", size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85}));
+    yildizlar.visible = false; sahne.add(yildizlar); }
   gunes = new THREE.DirectionalLight("#fff0d2", 1.35);
   gunes.castShadow = true; gunes.shadow.mapSize.set(2048, 2048);
   Object.assign(gunes.shadow.camera, {left: -45, right: 45, top: 45, bottom: -45, near: 5, far: 170});
   gunes.shadow.bias = -0.0005; gunes.shadow.normalBias = 0.02;
   sahne.add(gunes); sahne.add(gunes.target);
-  const kenar = new THREE.DirectionalLight("#9fd3ff", 0.45); kenar.position.set(40, 25, 50); sahne.add(kenar);
+  const kenar = new THREE.DirectionalLight("#9fd3ff", 0.45); kenar.position.set(40, 25, 50); sahne.add(kenar); kenarIsik = kenar;
   // su: derinliğe göre renk (köpük, sığlık, derin), dalgalanan yüzey
   suGeo = new THREE.PlaneGeometry(260, 170, 130, 85); suGeo.rotateX(-Math.PI / 2);
   suTaban = Float32Array.from(suGeo.attributes.position.array);
@@ -634,6 +644,7 @@ function muhafizModel(){
   const darbeGeo = new THREE.RingGeometry(0.8, 1, 48); darbeGeo.rotateX(-Math.PI / 2);
   const darbe = new THREE.Mesh(darbeGeo, new THREE.MeshBasicMaterial({color: "#ffffff", transparent: true, opacity: 0, depthWrite: false})); sahne.add(darbe);
   const bar = canBari(1.4, "#5fd0c4"); bar.position.y = 3.6; g.add(bar);
+  mhIsik = new THREE.PointLight("#ffd9a0", (TEMA3[tema3] || TEMA3.gunduz).mi, 16, 2); mhIsik.position.set(0, 2.8, 0.8); g.add(mhIsik);
   Object.assign(g, {ic, sol, sag, kS, kL, pel, bas, iz, bar, sancak, aura, darbe, kilic});
   sahne.add(g); return g;
 }
@@ -651,7 +662,7 @@ function muhafizCanlandir(m, t){
   else if (sv >= 0){ g.kS.omuz.rotation.set(-1.4, 1.1 - sv * 2.4, 0); g.kS.dirsek.rotation.set(-0.3, 0, 0); }
   else { g.kS.omuz.rotation.set(-0.35 + sal * 0.35, 0, -0.12); g.kS.dirsek.rotation.set(-0.5, 0, 0); }
   g.kilic.rotation.set(sv >= 0 ? 0.3 : 0.9, 0, 0);
-  g.iz.material.opacity = sv >= 0 ? 0.35 * (1 - sv) : 0;
+  g.iz.material.opacity = sv >= 0 ? 0.12 * (1 - sv) : 0;
   // pelerin ve sancak dalgalanması
   const pp = g.pel.geometry.attributes.position, tb = g.pel.taban;
   for (let i = 0; i < pp.count; i++){ const y = -tb[i * 3 + 1], x = tb[i * 3];
@@ -1039,7 +1050,7 @@ function kare(dt, t){
   ortamCanlandir(dt, t);
   if (IC.kaleSeviye && IC.kaleSeviye() !== kaleEkSeviye) kale3BSeviye(IC.kaleSeviye());
   kaleAtesGuncelle(t); topAynala();
-  efektGuncelle(dt); sokGuncelle(dt); sayiGuncelle(dt); olumGuncelle(dt);
+  efektGuncelle(dt); sokGuncelle(dt); sayiGuncelle(dt); olumGuncelle(dt); darbeIzGuncelle(dt); simsekGuncelle(dt);
   for (const fl of sabit.flamalar){ const p = fl.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 5 + t * 6) * 0.08 * (p.getX(i) + 0.45)); p.needsUpdate = true; }
   if (m && m.olu <= 0){
     if (!mh) mh = muhafizModel();
@@ -1049,7 +1060,9 @@ function kare(dt, t){
     muhafizCanlandir(m, t);
     if (m.vurdu > 0.1 && !mh.vurduOnce){ const p = new THREE.Vector3(); mh.kilic.getWorldPosition(p); EF.vurus(p.x, p.y, p.z, true); sarsinti = Math.min(1, sarsinti + 0.08); }
     mh.vurduOnce = m.vurdu > 0.1;
-    if (m.darbeAnim > 0.3 && !mh.darbeOnce) EF.patlama(x, Math.max(y, IC.suY()), z, true, der > 0.15);
+    if (m.darbeAnim > 0.3 && !mh.darbeOnce){ EF.patlama(x, Math.max(y, IC.suY()), z, true, der > 0.15); darbeIzEkle(x, Math.max(y, IC.suY()), z, der > 0.15); }
+    if (acilisBekliyor){ acilisBekliyor = false; gozAcilisEfekti(x, Math.max(y, IC.suY()), z); }
+    izGuncelle(m.savurma > 0 ? 1 : m.darbeAnim > 0 ? 0.8 : 0);
     mh.darbeOnce = m.darbeAnim > 0.3;
     if (m.yuruyor && Math.random() < (m.kos ? 0.45 : 0.22)){
       if (der > 0.05) EF.sicrama(x, IC.suY(), z, 3); else parcacik("toz", x, y + 0.1, z, (Math.random() - 0.5), 0.4, (Math.random() - 0.5), 0.5, 0.45, "#d9c39a");
@@ -1058,11 +1071,132 @@ function kare(dt, t){
     const dk = m.darbeAnim > 0 ? 1 - m.darbeAnim / 0.55 : 1;
     mh.darbe.position.set(x, Math.max(y, IC.suY()) + 0.15, z); mh.darbe.scale.setScalar(0.5 + dk * IC.MG.darbeYaricap / 10); mh.darbe.material.opacity = m.darbeAnim > 0 ? 0.9 * (1 - dk) : 0;
     barAyarla(mh.bar, m.can / IC.canSiniri(), mh);
-  } else if (mh){ mh.visible = false; mh.aura.visible = false; mh.darbe.material.opacity = 0; }
+  } else if (mh){ mh.visible = false; mh.aura.visible = false; mh.darbe.material.opacity = 0; izGuncelle(0); }
   kameraHesap(m, dt);
   renderer.render(sahne, kamera);
   hudTazele(m);
 }
+
+
+// ---------- Harita teması (gündüz / gün batımı / gece / fırtına) ----------
+const TEMA3 = {
+  gunduz:    {ust: "#5fa9d6", ufuk: "#d9f0f2", sis: "#a9d8e8", sisY: 80, sisU: 190, hg: "#fff4dc", hy: "#55786a", hi: 0.7,  gr: "#fff0d2", gi: 1.35, kr: "#9fd3ff", ki: 0.45, poz: 1.08, mi: 0.35, env: 1},
+  gunbatimi: {ust: "#4f4f93", ufuk: "#ffb685", sis: "#e9a98a", sisY: 70, sisU: 180, hg: "#ffd7b0", hy: "#4f4256", hi: 0.62, gr: "#ffaa66", gi: 1.25, kr: "#b9a6ff", ki: 0.35, poz: 1.05, mi: 0.7, env: 0.7},
+  gece:      {ust: "#070d22", ufuk: "#24345e", sis: "#1a2646", sisY: 55, sisU: 150, hg: "#7d92d6", hy: "#141a2a", hi: 0.3,  gr: "#a9bcff", gi: 0.38, kr: "#6f8fd8", ki: 0.2,  poz: 0.82, mi: 2.0, env: 0.15},
+  firtina:   {ust: "#36414c", ufuk: "#8a959f", sis: "#7a8692", sisY: 45, sisU: 140, hg: "#b4bec8", hy: "#38424c", hi: 0.45, gr: "#ccd6e0", gi: 0.5,  kr: "#9fb2c4", ki: 0.25, poz: 0.88, mi: 1.1, env: 0.35}
+};
+function temaUygula(ad){
+  const T = TEMA3[ad] || TEMA3.gunduz; tema3 = TEMA3[ad] ? ad : "gunduz";
+  const p = gokMesh.geometry.attributes.position, col = gokMesh.geometry.attributes.color, c = new THREE.Color(), ust = renk(T.ust), ufuk = renk(T.ufuk);
+  for (let i = 0; i < p.count; i++){ const y = p.getY(i) / 300; c.copy(ufuk).lerp(ust, Math.pow(Math.max(0, y), 0.6)); col.setXYZ(i, c.r, c.g, c.b); }
+  col.needsUpdate = true;
+  sahne.fog.color.set(T.sis); sahne.fog.near = T.sisY; sahne.fog.far = T.sisU;
+  hemi.color.set(T.hg); hemi.groundColor.set(T.hy); hemi.intensity = hemi.taban = T.hi;
+  gunes.color.set(T.gr); gunes.intensity = T.gi; kenarIsik.color.set(T.kr); kenarIsik.intensity = T.ki;
+  renderer.toneMappingExposure = T.poz;
+  if (mhIsik) mhIsik.intensity = T.mi;
+  yildizlar.visible = tema3 === "gece";
+  // ortam yansıması (gündüz gökyüzünden üretildi): gece ve fırtınada kısılır, yoksa su ve kum ışıl ışıl kalır
+  envCarpan = T.env;
+  sahne.traverse(o => { const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    for (const mt of ms){ if (mt.envMapIntensity === undefined) continue;
+      if (mt.userData.envTaban === undefined) mt.userData.envTaban = mt.envMapIntensity;
+      mt.envMapIntensity = mt.userData.envTaban * envCarpan; } });
+}
+function simsekGuncelle(dt){
+  if (tema3 !== "firtina"){ if (simsek > 0){ simsek = 0; hemi.intensity = hemi.taban; } return; }
+  simsekSayac -= dt;
+  if (simsekSayac <= 0){ simsek = 1; simsekSayac = 5 + Math.random() * 7; }
+  if (simsek > 0){ simsek = Math.max(0, simsek - dt * 5); hemi.intensity = hemi.taban + 2.4 * simsek * (0.6 + 0.4 * Math.sin(simsek * 40)); }
+}
+
+// ---------- Kılıç izi: kılıç ucunun son konumlarından parlayan şerit ----------
+const IZ_N = 14; let izSerit = null;
+const izUc = new THREE.Vector3(), izKok = new THREE.Vector3();
+function izKur(){
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(IZ_N * 2 * 3), 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(IZ_N * 2 * 4), 4));
+  const idx = []; for (let i = 0; i < IZ_N - 1; i++){ const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+                                                               blending: THREE.AdditiveBlending, fog: false}));
+  m.frustumCulled = false; m.renderOrder = 6; sahne.add(m);
+  izSerit = {m, ornek: []};
+}
+function izGuncelle(guc){
+  if (!izSerit) izKur();
+  if (!mh || !mh.visible){ izSerit.m.visible = false; izSerit.ornek.length = 0; return; }
+  izSerit.m.visible = true;
+  mh.kilic.updateWorldMatrix(true, false);
+  izUc.set(0, 0, 1.07).applyMatrix4(mh.kilic.matrixWorld); izKok.set(0, 0, 0.3).applyMatrix4(mh.kilic.matrixWorld);
+  izSerit.ornek.unshift({u: izUc.clone(), k: izKok.clone(), g: guc});
+  if (izSerit.ornek.length > IZ_N) izSerit.ornek.length = IZ_N;
+  const pos = izSerit.m.geometry.attributes.position, col = izSerit.m.geometry.attributes.color, o = izSerit.ornek;
+  for (let i = 0; i < IZ_N; i++){
+    const s = o[Math.min(i, o.length - 1)], a = s.g * (1 - i / IZ_N);
+    pos.setXYZ(i * 2, s.u.x, s.u.y, s.u.z); pos.setXYZ(i * 2 + 1, s.k.x, s.k.y, s.k.z);
+    col.setXYZW(i * 2, 1, 0.95, 0.78, a * 0.95); col.setXYZW(i * 2 + 1, 1, 0.72, 0.3, a * 0.15);
+  }
+  pos.needsUpdate = col.needsUpdate = true;
+}
+
+// ---------- Ağır Darbe izleri: ışık sütunu, yer çatlağı, toprak parçaları ----------
+const catlakDoku = (function(){
+  const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
+  const g = x.createRadialGradient(128, 128, 8, 128, 128, 128);
+  g.addColorStop(0, "rgba(40,24,10,.85)"); g.addColorStop(0.35, "rgba(60,38,18,.45)"); g.addColorStop(1, "rgba(60,38,18,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  x.strokeStyle = "rgba(30,18,8,.9)"; x.lineCap = "round";
+  let tohum = 11; const r = () => ((tohum = (tohum * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 11; i++){
+    let a = i / 11 * Math.PI * 2 + r() * 0.4, px = 128, py = 128, w = 6;
+    x.beginPath(); x.moveTo(px, py);
+    for (let k = 0; k < 6; k++){ a += (r() - 0.5) * 0.7; const l = 12 + r() * 12; px += Math.cos(a) * l; py += Math.sin(a) * l; x.lineWidth = w; x.lineTo(px, py); w *= 0.75; }
+    x.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+})();
+const darbeIzleri = [];
+function darbeIzEkle(x, y, z, sudaMi){
+  const R0 = IC.MG.darbeYaricap / 10;
+  // ışık sütunu
+  const sutun = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.5, 10, 20, 1, true),
+    new THREE.MeshBasicMaterial({color: "#ffe39a", transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false}));
+  sutun.position.set(x, y + 5, z); sutun.renderOrder = 6; sahne.add(sutun);
+  darbeIzleri.push({m: sutun, tur: "sutun", yas: 0, omur: 0.45});
+  // yer çatlağı (suda köpük halkası olur)
+  if (!sudaMi){
+    const cat = new THREE.Mesh(new THREE.PlaneGeometry(R0 * 1.3, R0 * 1.3).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({map: catlakDoku, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2}));
+    cat.position.set(x, y + 0.06, z); cat.rotation.y = Math.random() * TAM; cat.renderOrder = 3; sahne.add(cat);
+    darbeIzleri.push({m: cat, tur: "catlak", yas: 0, omur: 2.6});
+    for (let i = 0; i < 10; i++){
+      const a = Math.random() * TAM, h = 3 + Math.random() * 4;
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.2), new THREE.MeshStandardMaterial({color: i % 3 ? R.toprak[1] : R.kaya[1], transparent: true}));
+      p.position.set(x + Math.cos(a) * 0.6, y + 0.3, z + Math.sin(a) * 0.6); p.rotation.set(Math.random() * 3, Math.random() * 3, 0); p.castShadow = true; sahne.add(p);
+      parcalar.push({m: p, vx: Math.cos(a) * h, vy: 5 + Math.random() * 4, vz: Math.sin(a) * h, yas: 0, omur: 0.9});
+    }
+  }
+  // iki halka: biri hemen, biri biraz sonra
+  sokHalkasi(x, y + 0.14, z, R0 * 1.15, "#fff6d8");
+  darbeIzleri.push({tur: "gecikme", yas: 0, omur: 0.13, f: () => sokHalkasi(x, y + 0.16, z, R0 * 0.75, "#f2c14e")});
+}
+function darbeIzGuncelle(dt){
+  for (let i = darbeIzleri.length - 1; i >= 0; i--){
+    const d = darbeIzleri[i]; d.yas += dt; const o = d.yas / d.omur;
+    if (o >= 1){ if (d.f) d.f(); if (d.m){ sahne.remove(d.m); d.m.geometry.dispose(); d.m.material.dispose(); } darbeIzleri.splice(i, 1); continue; }
+    if (d.tur === "sutun"){ d.m.scale.set(1 + o * 0.6, 0.4 + o * 0.9, 1 + o * 0.6); d.m.material.opacity = 0.55 * (1 - o); }
+    else if (d.tur === "catlak") d.m.material.opacity = o < 0.6 ? 1 : 1 - (o - 0.6) / 0.4;
+  }
+}
+// Muhafız Gözü açılış efekti: altın kıvılcımlar yükselir, halka yayılır
+function gozAcilisEfekti(x, y, z){
+  parcacik("isik", x, y + 1.4, z, 0, 0, 0, 0.35, 5, "#ffe9b0");
+  for (let i = 0; i < 28; i++){ const a = i / 28 * TAM, r0 = 1.2 + Math.random() * 0.6;
+    parcacik("kivilcim", x + Math.cos(a) * r0, y + 0.2, z + Math.sin(a) * r0, Math.cos(a) * 0.6, 6 + Math.random() * 4, Math.sin(a) * 0.6, 0.7 + Math.random() * 0.4, 0.22, i % 2 ? "#f2c14e" : "#fff3c4"); }
+  sokHalkasi(x, y + 0.12, z, 6, "#f2c14e");
+}
+let acilisBekliyor = false, yardimZaman = 0;
 
 // ---------- Arayüz (3B) ----------
 const css = document.createElement("style");
@@ -1071,6 +1205,11 @@ css.textContent = `
 #goz3d.acik{opacity:1;pointer-events:auto;}
 #goz3d canvas{display:block;touch-action:none;}
 body.mg-acik #kulePanel,body.mg-acik #dalgaBilgi,body.mg-acik #kuleMenu{visibility:hidden;}
+.mg-yardim{transition:opacity .8s;} .mg-yardim.gizli{opacity:0 !important;}
+#mgVinyet{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .6s;box-shadow:inset 0 0 140px 10px rgba(242,193,78,.32);}
+body.mg-acik #mgVinyet{opacity:1;}
+#mgVinyet.son{box-shadow:inset 0 0 160px 20px rgba(226,87,76,.5);animation:mgSon .45s ease-in-out infinite alternate;}
+@keyframes mgSon{from{opacity:.45}to{opacity:1}}
 #mgHud{position:fixed;inset:0;z-index:12;pointer-events:none;display:none;font-family:inherit;}
 body.mg-acik #mgHud{display:block;}
 #mgSure{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(320px,60vw);text-align:center;font-weight:700;font-size:13px;
@@ -1110,10 +1249,12 @@ hudEl.innerHTML = `<div id="mgSure"><span id="mgSureAd">${LL("Muhafız Gözü", 
 <button class="mg-d" id="mgDarbe"><b></b></button><button class="mg-d" id="mgSaldir"></button></div>`;
 document.body.appendChild(hudEl);
 const $ = id => document.getElementById(id);
-let hudSayac = 0;
+let hudSayac = 0, vinyet = null;
 function hudTazele(m){
   if (!m) return;
   if ((hudSayac = (hudSayac + 1) % 6) !== 0) return;
+  if (!vinyet){ vinyet = document.createElement("div"); vinyet.id = "mgVinyet"; document.body.appendChild(vinyet); }
+  vinyet.classList.toggle("son", IC.gozKalan() < 5);
   $("mgSn").textContent = Math.ceil(IC.gozKalan()) + LL(" sn", " s"); $("mgSureB").style.width = Math.max(0, IC.gozKalan() / IC.gozSure() * 100).toFixed(1) + "%";
   $("mgNot").textContent = m.oto ? LL("Muhafız: ", "Warden: ") + m.not : (m.tutulan ? LL("Bir korsanı tutuyorsun", "You are holding a pirate") : "");
   $("mgOto").classList.toggle("acik", !!m.oto); $("mgOto").querySelector("b").textContent = m.oto ? LL("Otomatik: AÇIK", "Auto: ON") : LL("Otomatik", "Auto");
@@ -1196,14 +1337,17 @@ function hudMetinleri(){
 window.addEventListener("mg-basla", () => {
   hudMetinleri();
   if (!kurulu) kur();
+  const tm = IC.tema ? IC.tema() : "gunduz"; if (tm !== tema3) temaUygula(tm);
+  acilisBekliyor = true;
+  { const y = $("mgYardim"); y.classList.remove("gizli"); clearTimeout(yardimZaman); yardimZaman = setTimeout(() => y.classList.add("gizli"), 7000); }
   const m = IC.muhafiz(); yaw = Math.PI / 2 + 0.55; pitch = 0.42; uzak = 11; gecis = 0;
   if (m) yaw = m.yon + Math.PI;
   acik = true; cikiyor = false; kap.classList.add("acik"); document.body.classList.add("mg-acik");
   if (!dongu){ dongu = true; sonT = 0; requestAnimationFrame(adim); }
 });
 window.addEventListener("mg-bitir", () => { acik = false; cikiyor = true; for (const k in tus) tus[k] = false; joy.aktif = false; });
-window.addEventListener("mg-darbe", () => { sarsinti = Math.min(1, sarsinti + 0.5); });
+window.addEventListener("mg-darbe", () => { sarsinti = Math.min(1, sarsinti + 0.75); });
 // test/kayıt: zamanı dışarıdan ilerlet
-window.GOZ3D = {kameraPoz: () => kamera ? [kamera.position.x, kamera.position.y, kamera.position.z, yaw, gecis] : null, kilit: v => { kilit = !!v; }, kare: (dt, t) => { if (kurulu) ilerle(dt, t); }, acikMi: () => acik, gecis: () => gecis,
+window.GOZ3D = {tema: () => tema3, temaUygula: ad => { if (kurulu) temaUygula(ad); }, kameraPoz: () => kamera ? [kamera.position.x, kamera.position.y, kamera.position.z, yaw, gecis] : null, kilit: v => { kilit = !!v; }, kare: (dt, t) => { if (kurulu) ilerle(dt, t); }, acikMi: () => acik, gecis: () => gecis,
   tus: (k, v) => { tus[k] = !!v; }, kamera: (y, p, u) => { if (y != null) yaw = y; if (p != null) pitch = p; if (u != null) uzak = u; }};
 })();
