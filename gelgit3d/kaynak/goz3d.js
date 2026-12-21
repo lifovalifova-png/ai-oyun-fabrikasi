@@ -519,15 +519,19 @@ function zeminDoku(){
     for (let i = 0; i < 500; i++){ const g = 255; c.fillStyle = "rgba(" + g + "," + g + "," + g + ",.5)"; c.fillRect(r() * w, r() * h, 1, 1); }
   });
 }
-// Kalkan arması: mavi zemin, altın dalga ve kule
+// Kalkan arması: mavi zemin, beyaz sarmal dalga (Gemini tasarımı)
 function kalkanDoku(){
   const t = tuvalDoku(128, 128, (c, w) => {
-    const g = c.createRadialGradient(w / 2, w / 2, 5, w / 2, w / 2, w / 2); g.addColorStop(0, "#4a8fd6"); g.addColorStop(1, "#1c4476");
+    const g = c.createRadialGradient(w * 0.42, w * 0.38, 6, w / 2, w / 2, w / 2); g.addColorStop(0, "#5c9ee0"); g.addColorStop(1, "#1f4f8a");
     c.fillStyle = g; c.fillRect(0, 0, w, w);
-    c.fillStyle = "#f2c14e"; c.fillRect(54, 30, 20, 40); c.fillRect(50, 26, 6, 8); c.fillRect(61, 26, 6, 8); c.fillRect(72, 26, 6, 8);
-    c.fillStyle = "#1c4476"; c.fillRect(60, 52, 8, 18);
-    c.strokeStyle = "#f2c14e"; c.lineWidth = 7; c.lineCap = "round"; c.beginPath();
-    for (let x = 22; x <= 106; x += 2){ const y = 86 + Math.sin(x * 0.16) * 7; x === 22 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke();
+    c.lineCap = "round"; c.lineJoin = "round";
+    const dalga = (renk, kal) => {
+      c.strokeStyle = renk; c.lineWidth = kal; c.beginPath();
+      c.moveTo(18, 88); c.bezierCurveTo(40, 92, 52, 80, 56, 62); c.bezierCurveTo(60, 40, 86, 34, 94, 52);
+      c.bezierCurveTo(100, 66, 84, 74, 76, 64); c.bezierCurveTo(70, 56, 78, 48, 84, 54); c.stroke();
+      c.beginPath(); c.moveTo(14, 104); c.bezierCurveTo(40, 96, 60, 112, 84, 100); c.bezierCurveTo(98, 94, 106, 98, 114, 92); c.stroke();
+    };
+    dalga("#163a63", 14); dalga("#f4f1e6", 9);
   });
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.encoding = THREE.sRGBEncoding; return t;
 }
@@ -537,7 +541,7 @@ function muhafizModel(){
   const g = new THREE.Group(), ic = new THREE.Group(); g.add(ic);
   const bronz = M(R.bronz[1], {metalness: 0.65, roughness: 0.32}), bronzA = M(R.bronz[0], {metalness: 0.7, roughness: 0.28});
   const deri = M("#6b4526", {roughness: 0.8}), ten = M(R.ten[1], {roughness: 0.7}), mavi = M(R.oyuncu[1]), koyuMavi = M(R.oyuncu[2]);
-  const demir = M("#d6dbe2", {metalness: 0.9, roughness: 0.2});
+  const demir = M("#e6c27a", {metalness: 0.85, roughness: 0.25});   // tasarımda bronz kılıç
   // bacaklar: kalça ekleminden sallanır, diz bükülür
   const altin = M("#e9b949", {metalness: 0.95, roughness: 0.22});
   const bacak = (x) => {
@@ -554,7 +558,8 @@ function muhafizModel(){
     ic.add(kalca); return {kalca, diz};
   };
   const sol = bacak(-0.17), sag = bacak(0.17);
-  // etek (deri şeritler) ve kemer
+  // etek (deri şeritler, altında mavi khiton) ve kemer
+  ic.add(mesh(new THREE.CylinderGeometry(0.37, 0.43, 0.22, 18, 1, true), mavi, 0, 0.7, 0));
   for (let i = 0; i < 12; i++){ const a = i / 12 * TAM;
     ic.add(rot(mesh(new THREE.BoxGeometry(0.15, 0.36, 0.04), i % 2 ? deri : M("#7c5530"), Math.sin(a) * 0.38, 0.92, Math.cos(a) * 0.36), 0.12, a, 0)); }
   ic.add(mesh(new THREE.TorusGeometry(0.38, 0.05, 6, 20).rotateX(Math.PI / 2), M("#3b2414"), 0, 1.1, 0));
@@ -573,13 +578,12 @@ function muhafizModel(){
   ic.add(rot(mesh(new THREE.BoxGeometry(0.08, 0.6, 0.05), M("#3b2414"), 0.36, 0.82, -0.12), 0.35, 0, 0.2));
   ic.add(rot(mesh(new THREE.BoxGeometry(0.09, 0.06, 0.06), altin, 0.38, 1.1, -0.04), 0.35, 0, 0.2));
   // omuzluklar
-  for (const x of [-0.43, 0.43]){ const o = mesh(new THREE.SphereGeometry(0.2, 14, 8, 0, TAM, 0, Math.PI / 2), bronzA, x, 1.8, 0); o.scale.set(1.1, 0.8, 1); ic.add(o);
+  for (const x of [-0.43, 0.43]){ const o = mesh(new THREE.SphereGeometry(0.2, 14, 8, 0, TAM, 0, Math.PI / 2), deri, x, 1.8, 0); o.scale.set(1.1, 0.8, 1); ic.add(o);
     const k = mesh(new THREE.TorusGeometry(0.2, 0.02, 6, 18).rotateX(Math.PI / 2), altin, x, 1.8, 0); k.scale.set(1.1, 1, 1); ic.add(k); }
   // baş: yüz, sakal, Korint miğferi, sorguç
   const bas = new THREE.Group(); bas.position.y = 2.12; ic.add(bas);
   bas.add(mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.16, 10), ten, 0, -0.14, 0));
   bas.add(mesh(new THREE.SphereGeometry(0.21, 16, 12), ten, 0, 0.04, 0));
-  bas.add(mesh(new THREE.SphereGeometry(0.15, 12, 8, 0, TAM, Math.PI / 2, Math.PI / 2), M("#4a2f1a"), 0, -0.02, 0.07));
   // yüz: gözler, kaşlar, burun, bıyık
   for (const x of [-1, 1]){
     bas.add(mesh(new THREE.SphereGeometry(0.03, 8, 6), M("#ffffff", {roughness: 0.3}), x * 0.075, 0.06, 0.18, false));
@@ -587,30 +591,28 @@ function muhafizModel(){
     bas.add(rot(mesh(new THREE.BoxGeometry(0.075, 0.018, 0.02), M("#3b2414"), x * 0.075, 0.105, 0.19, false), 0, 0, x * -0.25));
   }
   bas.add(rot(mesh(new THREE.ConeGeometry(0.03, 0.08, 6), ten, 0, 0.02, 0.21, false), Math.PI / 2.4, 0, 0));
-  bas.add(mesh(new THREE.BoxGeometry(0.12, 0.022, 0.03), M("#3b2414"), 0, -0.03, 0.195, false));
   const migfer = mesh(new THREE.SphereGeometry(0.25, 18, 12, 0, TAM, 0, Math.PI * 0.62), bronz, 0, 0.06, -0.01); bas.add(migfer);
   for (const x of [-0.17, 0.17]) bas.add(rot(mesh(new THREE.BoxGeometry(0.05, 0.2, 0.16), bronz, x, -0.04, 0.12), 0, x > 0 ? -0.35 : 0.35, 0));
   bas.add(mesh(new THREE.BoxGeometry(0.04, 0.16, 0.05), bronzA, 0, 0.02, 0.24));
   // sorguç: altın taşıyıcı üstünde at kılı fırça (dilimli, uçları açık mavi)
   bas.add(mesh(new THREE.BoxGeometry(0.04, 0.06, 0.4), altin, 0, 0.3, -0.02));
   for (let k = 0; k < 14; k++){ const a = Math.PI * (k / 13), r = 0.27;
-    const d = mesh(new THREE.BoxGeometry(0.07, 0.16 + Math.sin(a) * 0.06, 0.05), M(k % 2 ? "#2f6fb3" : "#3f82c9", {roughness: 0.95}), 0, 0.2 + Math.sin(a) * r, Math.cos(a) * r - 0.02);
+    const d = mesh(new THREE.BoxGeometry(0.07, 0.16 + Math.sin(a) * 0.06, 0.05), M(k >= 5 && k <= 8 ? (k % 2 ? "#ece6d6" : "#f7f3ea") : (k % 2 ? "#2f6fb3" : "#3f82c9"), {roughness: 0.95}), 0, 0.2 + Math.sin(a) * r, Math.cos(a) * r - 0.02);
     d.rotation.x = -a + Math.PI / 2; bas.add(d); }
   // miğfer: göz yarığı çerçevesi ve altın alın bandı
   bas.add(mesh(new THREE.TorusGeometry(0.25, 0.018, 6, 24, Math.PI).rotateX(Math.PI / 2), altin, 0, 0.11, -0.01));
   // pelerin: omuzdan iner, köşe noktalarıyla dalgalanır
   const pelGeo = new THREE.PlaneGeometry(0.6, 1.02, 4, 8); pelGeo.translate(0, -0.51, 0);
   const pel = mesh(pelGeo, M(R.oyuncu[2], {side: THREE.DoubleSide, roughness: 0.9}), 0, 1.86, -0.34); ic.add(pel);
-  pel.taban = Float32Array.from(pelGeo.attributes.position.array);
-  ic.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 10).rotateX(Math.PI / 2), altin, -0.22, 1.86, -0.3));
-  ic.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 10).rotateX(Math.PI / 2), altin, 0.22, 1.86, -0.3));
+  pel.taban = Float32Array.from(pelGeo.attributes.position.array); pel.visible = false;   // tasarımda pelerin yok
   // sağ kol: kılıç
   const kolOlustur = (x) => {
     const omuz = new THREE.Group(); omuz.position.set(x, 1.72, 0);
     omuz.add(mesh(new THREE.CapsuleGeometry(0.095, 0.26, 4, 8), ten, 0, -0.2, 0));
+    omuz.add(mesh(new THREE.CylinderGeometry(0.14, 0.125, 0.24, 12), mavi, 0, -0.1, 0));   // khiton kolu
     const dirsek = new THREE.Group(); dirsek.position.y = -0.4; omuz.add(dirsek);
     dirsek.add(mesh(new THREE.CapsuleGeometry(0.09, 0.22, 4, 8), ten, 0, -0.15, 0));
-    dirsek.add(mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.2, 12), deri, 0, -0.17, 0));
+    dirsek.add(mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.2, 12), bronz, 0, -0.17, 0));
     dirsek.add(mesh(new THREE.TorusGeometry(0.108, 0.018, 6, 14).rotateX(Math.PI / 2), altin, 0, -0.08, 0));
     dirsek.add(mesh(new THREE.SphereGeometry(0.075, 8, 6), ten, 0, -0.32, 0));
     ic.add(omuz); return {omuz, dirsek};
@@ -1135,7 +1137,7 @@ function izGuncelle(guc){
   for (let i = 0; i < IZ_N; i++){
     const s = o[Math.min(i, o.length - 1)], a = s.g * (1 - i / IZ_N);
     pos.setXYZ(i * 2, s.u.x, s.u.y, s.u.z); pos.setXYZ(i * 2 + 1, s.k.x, s.k.y, s.k.z);
-    col.setXYZW(i * 2, 1, 0.95, 0.78, a * 0.95); col.setXYZW(i * 2 + 1, 1, 0.72, 0.3, a * 0.15);
+    col.setXYZW(i * 2, 0.88, 0.98, 1, a * 0.95); col.setXYZW(i * 2 + 1, 0.25, 0.7, 1, a * 0.22);
   }
   pos.needsUpdate = col.needsUpdate = true;
 }
@@ -1177,6 +1179,11 @@ function darbeIzEkle(x, y, z, sudaMi){
       parcalar.push({m: p, vx: Math.cos(a) * h, vy: 5 + Math.random() * 4, vz: Math.sin(a) * h, yas: 0, omur: 0.9});
     }
   }
+  // videodaki gibi altın kıvılcım patlaması; suda damla tacı
+  for (let i = 0; i < 26; i++){ const a = i / 26 * TAM + Math.random() * 0.2, h = 5 + Math.random() * 6;
+    parcacik("kivilcim", x + Math.cos(a) * 0.4, y + 0.3, z + Math.sin(a) * 0.4, Math.cos(a) * h, 3 + Math.random() * 5, Math.sin(a) * h, 0.4 + Math.random() * 0.35, 0.2, i % 3 ? "#ffd54a" : "#ffffff"); }
+  if (sudaMi) for (let i = 0; i < 18; i++){ const a = i / 18 * TAM, h = 2.5 + Math.random() * 2.5;
+    parcacik("damla", x + Math.cos(a) * 0.8, y + 0.2, z + Math.sin(a) * 0.8, Math.cos(a) * h, 6 + Math.random() * 4, Math.sin(a) * h, 1.0, 0.22, i % 2 ? "#8fd3f5" : "#e8f8ff"); }
   // iki halka: biri hemen, biri biraz sonra
   sokHalkasi(x, y + 0.14, z, R0 * 1.15, "#fff6d8");
   darbeIzleri.push({tur: "gecikme", yas: 0, omur: 0.13, f: () => sokHalkasi(x, y + 0.16, z, R0 * 0.75, "#f2c14e")});
@@ -1212,6 +1219,8 @@ body.mg-acik #mgVinyet{opacity:1;}
 @keyframes mgSon{from{opacity:.45}to{opacity:1}}
 #mgHud{position:fixed;inset:0;z-index:12;pointer-events:none;display:none;font-family:inherit;}
 body.mg-acik #mgHud{display:block;}
+#mgSurePortre{width:30px;height:30px;border-radius:50%;vertical-align:middle;margin:-6px 6px -4px 0;background:#16425c;border:2px solid #f2c14e;}
+#mgSurePortre:not([src]){display:none;}
 #mgSure{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(320px,60vw);text-align:center;font-weight:700;font-size:13px;
         text-shadow:0 1px 3px rgba(0,0,0,.7);}
 #mgSure i{display:block;height:7px;border-radius:4px;background:rgba(14,39,54,.85);margin-top:4px;overflow:hidden;border:1.5px solid rgba(243,236,223,.3);}
@@ -1241,7 +1250,7 @@ body.mg-acik #mgHud{display:block;}
 document.head.appendChild(css);
 const hudEl = document.createElement("div"); hudEl.id = "mgHud";
 const LL = (tr, en) => (typeof DIL !== "undefined" && DIL === "en" ? en : tr);
-hudEl.innerHTML = `<div id="mgSure"><span id="mgSureAd">${LL("Muhafız Gözü", "Warden's Eye")}</span> · <span id="mgSn">30</span><i><b id="mgSureB"></b></i></div><div id="mgNot"></div>
+hudEl.innerHTML = `<div id="mgSure"><img id="mgSurePortre" alt=""><span id="mgSureAd">${LL("Muhafız Gözü", "Warden's Eye")}</span> · <span id="mgSn">30</span><i><b id="mgSureB"></b></i></div><div id="mgNot"></div>
 <div class="mg-yardim" id="mgYardim"></div>
 <div id="mgJoy"></div><div id="mgJoyTop"><i></i></div>
 <div class="mg-dugmeler"><button class="mg-d" id="mgDon"><b></b><span>V</span></button>
@@ -1249,6 +1258,7 @@ hudEl.innerHTML = `<div id="mgSure"><span id="mgSureAd">${LL("Muhafız Gözü", 
 <button class="mg-d" id="mgDarbe"><b></b></button><button class="mg-d" id="mgSaldir"></button></div>`;
 document.body.appendChild(hudEl);
 const $ = id => document.getElementById(id);
+if (IC.portre) $("mgSurePortre").src = IC.portre();
 let hudSayac = 0, vinyet = null;
 function hudTazele(m){
   if (!m) return;

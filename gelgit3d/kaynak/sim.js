@@ -4,13 +4,16 @@
      3B (Muhafız Gözü): Kale Topu gibi dolan bir yetenek. Açılınca kamera kahramanın arkasına iner, kontrol oyuncuya geçer,
          nöbet alanı sınırı kalkar, Ağır Darbe açılır. Süre bitince 2B'ye dönülür, yetenek yeniden dolmaya başlar.
      Muhafız destekçidir: yakınındaki kuleler daha hızlı atar (sancak), en çok bir düşmanı tutar, hafif vurur.
+     2B'de çevresinde 3+ düşman toplanınca kendiliğinden Ağır Darbe vurur (9 sn bekleme; 3B'de 5 sn, oyuncu tuşuyla).
+     Görünüş: Gemini tasarımı sprite atlas (gorsel/muhafiz_atlas.webp, 4 satır × 4 kare: bekle, yürü, kılıç, Ağır Darbe).
      Ganimet: Uzun nöbet (3B süresi +10 sn; temel süre 30 sn), Altın sancak (daha çabuk dolar), Bronz zırh (can +%40, çabuk döner). */
   const MG = {sure: 30, bekleme: 45, ilkBekleme: 8, hiz: 68, kosu: 1.45, can: 150, hasar: 12, atis: 0.55, menzil: 32, aci: 1.1,
               aura: 130, auraHiz: 1.3, darbeBekleme: 5, darbeYaricap: 72, darbeHasar: 2.4, sersem: 1.3, itme: 45,
-              nobetAlan: 230, dogus: 12, nobetBonus: 10};
+              nobetAlan: 230, dogus: 12, nobetBonus: 10, otoDarbeBekleme: 9, otoDarbeAdet: 3};
   // Muhafız Gözü ödülü: 3B açıkken dünya ağır çekime girer (Muhafız tam hızda kalır), kılıç %70 sert keser,
   // Ağır Darbe 5 sn'de dolar, dalga arası sayacı durur.
-  const MG_YAVAS = 0.55, MG_GOZ_HASAR = 1.7;
+  const MG_YAVAS = 0.55, MG_GOZ_HASAR = 1.7, MG_DARBE_ANIM = 0.62;
+  const mgEf = [];                         // 2B saldırı efektleri
   const SU_ALT3 = -0.2, SU_UST3 = 1.0, CIMEN3 = 1.6;
   const MG_NOBET = {x: KALE.x - 165, y: KALE.y + 2};
   const MG_KALE = {x0: 1100, x1: 1200, y0: 250, y1: 330};
@@ -30,6 +33,7 @@
   function mgDogusSure(){ return MG.dogus * Math.pow(0.7, nimet("zirh")); }
   function mgSifirla(){
     if (mgKontrol) mgBitir("bolge");
+    mgEf.length = 0;
     muhafiz = {x: MG_NOBET.x, y: MG_NOBET.y, yon: -Math.PI / 2 - 0.35, can: mgCanSiniri(), olu: 0, sayac: 0, darbeKalan: 0,
                savurma: 0, darbeAnim: 0, gx: 0, gy: 0, kos: false, saldir: false, oto: false, yuruyor: false, adim: 0, savas: 0,
                not: "", tutulan: null, vurdu: 0};
@@ -76,6 +80,7 @@
   function mgSaldir(){
     const m = muhafiz; if (!m || m.olu > 0 || m.sayac > 0 || duraklatildi) return false;
     m.sayac = MG.atis; m.savurma = 0.28;
+    if (!mgKontrol) mgEfEkle({tur: "kesik", omur: 0.24});
     const h = MG.hasar * gucCarpani(Math.max(1, dalga)) * (mgKontrol ? MG_GOZ_HASAR : 1);
     let vurdu = false, kivilcim = 0;
     for (let i = dusmanlar.length - 1; i >= 0; i--){
@@ -83,16 +88,21 @@
       if (uz > mgErim(d)) continue;
       let fark = Math.atan2(dx, dy) - m.yon; fark = (fark + Math.PI * 3) % TAM - Math.PI;
       if (Math.abs(fark) > MG.aci && uz > 12) continue;
-      if (!mgKontrol && kivilcim++ < 3) patlamaEkle(d.x, d.y - 10, "#ffd27a", 4);   // 2B vuruş kıvılcımı
+      if (!mgKontrol && kivilcim++ < 3){ patlamaEkle(d.x, d.y - 10, "#ffd27a", 3); mgEfEkle({tur: "yildiz", x: d.x, y: d.y - 12, omur: 0.24, r: 9, a: Math.random()}); }
       hasarVer(d, h, 0, false, null); vurdu = true;
     }
     if (mgKontrol || vurdu) SES.cal(vurdu ? "kilicVur" : "savur");
     if (vurdu) m.vurdu = 0.15;
     return vurdu;
   }
-  function mgDarbe(){
-    const m = muhafiz; if (!m || !mgKontrol || m.olu > 0 || m.darbeKalan > 0 || duraklatildi) return false;
-    m.darbeKalan = MG.darbeBekleme; m.darbeAnim = 0.55;
+  function mgDarbe(oto){
+    const m = muhafiz; if (!m || m.olu > 0 || m.darbeKalan > 0 || duraklatildi || (!mgKontrol && !oto)) return false;
+    m.darbeKalan = mgKontrol ? MG.darbeBekleme : MG.otoDarbeBekleme; m.darbeAnim = MG_DARBE_ANIM;
+    if (!mgKontrol){ m.darbeVur = 0.22; return true; }      // 2B: önce sıçrar, yere inince vurur
+    mgDarbeUygula(); return true;
+  }
+  function mgDarbeUygula(){
+    const m = muhafiz;
     const h = MG.hasar * MG.darbeHasar * gucCarpani(Math.max(1, dalga));
     for (let i = dusmanlar.length - 1; i >= 0; i--){
       const d = dusmanlar[i];
@@ -101,10 +111,10 @@
       if (!d.tip.reis) d.mesafe = Math.max(0, d.mesafe - MG.itme);
       hasarVer(d, h, 0, false, null);
     }
-    ekranSarsinti = Math.min(1, ekranSarsinti + 0.45);
+    ekranSarsinti = Math.min(1, ekranSarsinti + (mgKontrol ? 0.45 : 0.32));
     SES.cal("topVur");
-    window.dispatchEvent(new Event("mg-darbe"));
-    return true;
+    if (mgKontrol) window.dispatchEvent(new Event("mg-darbe"));
+    else mgDarbeEfekti(m.x, m.y + 8);
   }
   // Sancak: Muhafız'ın yakınındaki kuleler daha hızlı atar
   function mgAura(k){ return (muhafiz && muhafiz.olu <= 0 && Math.hypot(k.x - muhafiz.x, k.y - muhafiz.y) < MG.aura) ? MG.auraHiz : 1; }
@@ -155,13 +165,16 @@
     if (m.darbeKalan > 0) m.darbeKalan = Math.max(0, m.darbeKalan - gdt);
     if (m.darbeAnim > 0) m.darbeAnim = Math.max(0, m.darbeAnim - gdt);
     if (m.vurdu > 0) m.vurdu = Math.max(0, m.vurdu - gdt);
+    mgEfGuncelle(dt);
     if (m.olu > 0){
       m.olu -= dt;
       if (m.olu <= 0){ m.olu = 0; m.x = MG_NOBET.x; m.y = MG_NOBET.y; m.can = mgCanSiniri(); kurulumEfekti(m.x, m.y); }
       mgDugme(); return;
     }
+    if (m.darbeVur > 0){ m.darbeVur -= gdt; if (m.darbeVur <= 0){ m.darbeVur = 0; mgDarbeUygula(); } }
     let gx = m.gx, gy = m.gy, kos = m.kos;
     if (!mgKontrol || m.oto){ const k = mgOto(mgKontrol); gx = k.x; gy = k.y; kos = k.kos; }
+    if (!mgKontrol && m.darbeAnim > 0){ gx = 0; gy = 0; }     // 2B darbe sırasında yerinde
     const der = derinlik3(m.x, m.y);
     const u = Math.hypot(gx, gy);
     m.yuruyor = u > 0.05;
@@ -177,6 +190,9 @@
       m.adim += h;
       const hy = Math.atan2(gx, gy);
       m.yon += ((hy - m.yon + Math.PI * 3) % TAM - Math.PI) * Math.min(1, gdt * 12);
+    }
+    if (!mgKontrol && m.yuruyor && der < 0.1 && m.adim - (m.tozAdim || 0) > 24){
+      m.tozAdim = m.adim; mgEfEkle({tur: "toz", x: m.x - gx * 6, y: m.y + 9, vx: -gx * 12, vy: -gy * 6, surt: 0.2, omur: 0.45, r: 3});
     }
     if (der > 1.0) m.y -= 22 * dt;                  // derin su kıyıya sürükler
     // tutma: en yakın tek kara düşmanı durur ve Muhafız'la dövüşür
@@ -195,14 +211,19 @@
     else m.can = Math.min(mgCanSiniri(), m.can + 10 * dt);
     if (der > 0.5) m.can -= 4 * dt;
     if (m.can <= 0){
-      m.can = 0; m.olu = mgDogusSure(); m.tutulan = null;
+      m.can = 0; m.olu = mgDogusSure(); m.tutulan = null; m.darbeVur = 0; m.darbeAnim = 0;
       for (const d of dusmanlar) d.tutuldu = false;
       patlamaEkle(m.x, m.y - 10, "#2f6fb3", 14);
       uyariGoster(L("Muhafız düştü · " + Math.ceil(m.olu) + " sn sonra döner", "The Warden fell · back in " + Math.ceil(m.olu) + " s"), 1800);
       if (mgKontrol) mgBitir("yara");
       mgDugme(); return;
     }
-    if ((!mgKontrol || m.oto || m.saldir) && m.sayac <= 0){
+    if (!mgKontrol && m.darbeKalan <= 0 && m.darbeAnim <= 0){
+      let n = 0;
+      for (const d of dusmanlar) if (!d.tip.deniz && Math.hypot(d.x - m.x, d.y - m.y) < MG.darbeYaricap * 0.75) n++;
+      if (n >= MG.otoDarbeAdet) mgDarbe(true);
+    }
+    if ((!mgKontrol || m.oto || m.saldir) && m.sayac <= 0 && (mgKontrol || m.darbeAnim <= 0)){
       let h2 = null, e2 = 1e9;
       for (const d of dusmanlar){ const q = Math.hypot(d.x - m.x, d.y - m.y); if (q <= mgErim(d) && q < e2){ e2 = q; h2 = d; } }
       if (h2){ m.yon = Math.atan2(h2.x - m.x, h2.y - m.y); mgSaldir(); }
@@ -223,7 +244,203 @@
   function mgEkranOrani(){ return olcek * (canvas.clientWidth / canvas.width || 1); }   // referans birim → ekran pikseli
   function mgDokunmaYaricap(){ return Math.min(50, Math.max(26, 24 / mgEkranOrani())); }
   function mgBoy(){ return Math.min(2.4, Math.max(1.5, 1.2 / mgEkranOrani())); }        // küçük ekranda kahraman büyür
+  // ---- Muhafız görünüşü: Gemini tasarımı sprite atlas (160 px kareler; satır 0 bekle, 1 yürü, 2 kılıç, 3 Ağır Darbe) ----
+  const MG_ATLAS_VERI = "__MG_ATLAS__", MG_PORTRE_VERI = "__MG_PORTRE__";
+  const MG_SPR = {im: new Image(), hazir: false, h: 160, ax: 80, ay: 151.5, s: 0.296};
+  MG_SPR.im.onload = () => { MG_SPR.hazir = true; };
+  if (MG_ATLAS_VERI.indexOf("data:") === 0) MG_SPR.im.src = MG_ATLAS_VERI;
+  { const p = document.getElementById("mgPortre"); if (p && MG_PORTRE_VERI.indexOf("data:") === 0) p.src = MG_PORTRE_VERI; }
+  function mgKare(m, t){
+    if (m.darbeAnim > 0){ const p = 1 - m.darbeAnim / MG_DARBE_ANIM; return [3, p < 0.2 ? 0 : p < 0.36 ? 1 : p < 0.8 ? 2 : 3]; }
+    if (m.savurma > 0) return [2, Math.min(3, Math.floor((1 - m.savurma / 0.28) * 4))];
+    if (m.yuruyor) return [1, Math.floor(m.adim / 9) % 4];
+    return [0, Math.floor(t * 4) % 4];
+  }
   function mgCiz2B(c, t){
+    if (!MG_SPR.hazir) return mgCiz2BKod(c, t);
+    const m = muhafiz; if (!m || m.olu > 0) return;
+    const x = m.x, y = m.y;
+    if (mgHazir() && asama === "oyunda"){
+      c.save(); c.globalAlpha = 0.55 + 0.35 * Math.sin(t * 4);
+      c.strokeStyle = SR.altin; c.lineWidth = 3;
+      c.beginPath(); c.ellipse(x, y + 8, 22 + Math.sin(t * 4) * 2, 9, 0, 0, TAM); c.stroke(); c.restore();
+    }
+    const [sat, kare] = mgKare(m, t), sb = mgBoy(), S = MG_SPR.s;
+    const havada = sat === 3 && kare === 1;
+    SANAT.golge(c, x, y + 9, havada ? 9 : 12, havada ? 3.5 : 4.5, havada ? 0.2 : 0.3);
+    const yonX = Math.sin(m.yon) >= 0 ? 1 : -1;
+    c.save(); c.translate(x, y - (havada ? 4 * sb : 0)); c.scale(yonX * sb, sb);
+    if (havada){   // sıçrayış: altta hız çizgileri
+      c.save(); c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1.2; c.lineCap = "round";
+      for (const dx of [-6, 0, 6]){ c.beginPath(); c.moveTo(dx, 4); c.lineTo(dx + 1, 13 + Math.abs(dx) * 0.3); c.stroke(); }
+      c.restore();
+    }
+    c.drawImage(MG_SPR.im, kare * MG_SPR.h, sat * MG_SPR.h, MG_SPR.h, MG_SPR.h, -MG_SPR.ax * S, 10.5 - MG_SPR.ay * S, MG_SPR.h * S, MG_SPR.h * S);
+    if (sat === 2 && kare === 0){   // kılıç kalkarken ucunda mavi parıltı
+      c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = "#bff4ff";
+      const r = 3 + Math.sin(t * 40) * 0.8; c.translate(-14.5, -30.5);
+      c.beginPath(); c.moveTo(0, -r * 1.8); c.lineTo(r * 0.35, -r * 0.35); c.lineTo(r * 1.8, 0); c.lineTo(r * 0.35, r * 0.35);
+      c.lineTo(0, r * 1.8); c.lineTo(-r * 0.35, r * 0.35); c.lineTo(-r * 1.8, 0); c.lineTo(-r * 0.35, -r * 0.35); c.closePath(); c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+  // ---- 2B saldırı efektleri (tasarım: Gemini videosu) ----
+  const mgRs = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  const mgEc = o => 1 - Math.pow(1 - Math.min(1, Math.max(0, o)), 3);
+  function mgEfEkle(o){ o.yas = -(o.gecikme || 0); o.tohum = Math.random() * 1000; mgEf.push(o); if (mgEf.length > 200) mgEf.shift(); }
+  function mgEfGuncelle(dt){
+    for (let i = mgEf.length - 1; i >= 0; i--){
+      const e = mgEf[i]; e.yas += dt; if (e.yas < 0) continue;
+      if (e.vx !== undefined){ e.x += e.vx * dt; e.y += e.vy * dt; if (e.surt){ const f = Math.pow(e.surt, dt); e.vx *= f; e.vy *= f; } }
+      if (e.vz !== undefined){ e.z += e.vz * dt; e.vz -= (e.g || 0) * dt; if (e.z < 0){ e.z = 0; e.yas = e.omur; } }
+      if (e.don) e.aci = (e.aci || 0) + e.don * dt;
+      if (e.yas >= e.omur) mgEf.splice(i, 1);
+    }
+  }
+  function mgDarbeEfekti(x, y){
+    const R = MG.darbeYaricap, su = derinlik3(x, y - 8) > 0.25;
+    mgEfEkle({tur: "patlama", x, y, omur: 0.45, R, boy: Array.from({length: 18}, () => 0.55 + Math.random() * 0.45)});
+    mgEfEkle({tur: "halka", x, y, omur: 0.5, R, renk: "#ffe08a"});
+    mgEfEkle({tur: "halka", x, y, omur: 0.45, R: R * 0.7, renk: su ? "#bff4ff" : "#fff6d8", gecikme: 0.1});
+    if (!su){
+      const kollar = [];
+      for (let i = 0; i < 7; i++){
+        let a = i / 7 * TAM + Math.random() * 0.5, px = 0, py = 0; const yol = [[0, 0]], L = R * (0.35 + Math.random() * 0.25);
+        for (let j = 1; j <= 4; j++){ a += (Math.random() - 0.5) * 0.7; px += Math.cos(a) * L / 4; py += Math.sin(a) * L / 4 * 0.7; yol.push([px, py]); }
+        kollar.push(yol);
+      }
+      mgEfEkle({tur: "catlak", x, y, omur: 1.8, kollar});
+    }
+    for (let i = 0; i < 5; i++) mgEfEkle({tur: "simsek", x, y, omur: 0.32, a: i / 5 * TAM + Math.random() * 0.8, L: R * (0.55 + Math.random() * 0.35)});
+    for (let i = 0; i < 8; i++){ const a = i / 8 * TAM + Math.random() * 0.4, h = 40 + Math.random() * 35;
+      mgEfEkle({tur: "toz", x: x + Math.cos(a) * R * 0.34, y: y + Math.sin(a) * R * 0.22, vx: Math.cos(a) * h * 0.8, vy: Math.sin(a) * h * 0.45, surt: 0.12,
+                omur: 0.75 + Math.random() * 0.35, r: 4 + Math.random() * 3, gecikme: 0.05}); }
+    for (let i = 0; i < 10; i++){ const a = Math.random() * TAM, h = 50 + Math.random() * 70;
+      mgEfEkle({tur: su ? "damla" : "kaya", x, y, z: 3, vx: Math.cos(a) * h, vy: Math.sin(a) * h * 0.55, vz: 90 + Math.random() * 80, g: 420,
+                omur: 1.4, r: 1.8 + Math.random() * 1.6, don: (Math.random() - 0.5) * 18}); }
+    for (let i = 0; i < 16; i++){ const a = Math.random() * TAM, u = Math.random() * R * 0.7;
+      mgEfEkle({tur: "kivilcim", x: x + Math.cos(a) * u, y: y + Math.sin(a) * u * 0.6, z: Math.random() * 10, vx: Math.cos(a) * 8, vy: 0, vz: 25 + Math.random() * 45,
+                omur: 0.7 + Math.random() * 0.7, gecikme: Math.random() * 0.15}); }
+  }
+  function mgSimsekYolu(c, e, x0, y0){     // titrek şimşek: her 0.05 sn yeniden çizilir
+    const n = Math.floor(e.yas / 0.05), N = 6;
+    x0 += Math.cos(e.a) * 12; y0 += Math.sin(e.a) * 7;
+    c.beginPath(); c.moveTo(x0, y0);
+    for (let i = 1; i <= N; i++){
+      const u = i / N, sap = i < N ? (mgRs(e.tohum + n * 7 + i) - 0.5) * 12 : 0;
+      c.lineTo(x0 + Math.cos(e.a) * e.L * u - Math.sin(e.a) * sap, y0 + (Math.sin(e.a) * e.L * u + Math.cos(e.a) * sap) * 0.6);
+    }
+  }
+  function mgZeminCiz(c, t){              // yerdeki izler: çatlak ve şok halkası (birimlerin altında)
+    if (mgKontrol || !mgEf.length) return;
+    c.save(); c.lineCap = "round"; c.lineJoin = "round";
+    for (const e of mgEf){
+      if (e.yas < 0) continue; const o = e.yas / e.omur;
+      if (e.tur === "catlak"){
+        const g = mgEc(o / 0.08), al = o < 0.7 ? 0.85 : 0.85 * (1 - (o - 0.7) / 0.3);
+        for (const yol of e.kollar){
+          const n = Math.max(1, Math.round((yol.length - 1) * g));
+          c.beginPath(); c.moveTo(e.x + yol[0][0], e.y + yol[0][1]);
+          for (let i = 1; i <= n; i++) c.lineTo(e.x + yol[i][0], e.y + yol[i][1]);
+          c.globalAlpha = al; c.strokeStyle = "#3b2414"; c.lineWidth = 3; c.stroke();
+          c.globalAlpha = al * 0.5; c.strokeStyle = "#ffd9a0"; c.lineWidth = 1; c.stroke();
+        }
+      } else if (e.tur === "halka"){
+        const r = e.R * (0.2 + 0.8 * mgEc(o));
+        c.globalAlpha = (1 - o) * 0.9; c.strokeStyle = e.renk; c.lineWidth = 7 * (1 - o) + 1;
+        c.beginPath(); c.ellipse(e.x, e.y, r, r * 0.8, 0, 0, TAM); c.stroke();
+        c.globalAlpha = (1 - o) * 0.5; c.strokeStyle = "#ffffff"; c.lineWidth = 2;
+        c.beginPath(); c.ellipse(e.x, e.y, r * 0.94, r * 0.75, 0, 0, TAM); c.stroke();
+      }
+    }
+    c.restore();
+  }
+  function mgUstEfektCiz(c, t){           // havadaki efektler: kesik, yıldız, patlama, şimşek, toz, taş, kıvılcım
+    if (!mgEf.length) return;
+    const k = mgBoy() / 1.5;
+    c.save(); c.lineCap = "round"; c.lineJoin = "round";
+    for (const e of mgEf){
+      if (e.yas < 0) continue; const o = e.yas / e.omur;
+      c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
+      if (e.tur === "kesik"){
+        const m = muhafiz; if (!m || m.olu > 0) continue;
+        const sb = mgBoy(), yx = Math.sin(m.yon) >= 0 ? 1 : -1;
+        c.save(); c.translate(m.x, m.y); c.scale(yx * sb, sb);
+        const A0 = -2.7, A1 = 0.95, bas = A0 + (A1 - A0) * mgEc(o / 0.5), son = A0 + (A1 - A0) * Math.max(0, (o - 0.2) / 0.8);
+        const nok = (a, r) => [2 + Math.cos(a) * 24 * r, -12 + Math.sin(a) * 11 * r], N = 20;
+        c.beginPath();
+        for (let i = 0; i <= N; i++){ const [px, py] = nok(son + (bas - son) * i / N, 1.1); i ? c.lineTo(px, py) : c.moveTo(px, py); }
+        for (let i = N; i >= 0; i--){ const u = i / N, [px, py] = nok(son + (bas - son) * u, 1.1 - 0.45 * Math.pow(u, 1.4)); c.lineTo(px, py); }
+        c.closePath(); c.globalAlpha = 0.75 * (1 - o); c.fillStyle = "#47b8f5"; c.fill();
+        c.globalAlpha = 0.5 * (1 - o); c.strokeStyle = "#1660a0"; c.lineWidth = 0.9; c.stroke();
+        c.beginPath();
+        for (let i = 0; i <= N; i++){ const [px, py] = nok(son + (bas - son) * i / N, 1.0); i ? c.lineTo(px, py) : c.moveTo(px, py); }
+        c.globalAlpha = 1 - o * 0.8; c.strokeStyle = "#ffffff"; c.lineWidth = 2.4; c.stroke();
+        c.strokeStyle = "#d9f7ff"; c.lineWidth = 1;
+        for (let j = 0; j < 2; j++){
+          c.beginPath(); const n = Math.floor(e.yas / 0.04);
+          for (let i = 0; i <= N; i++){ const [px, py] = nok(son + (bas - son) * i / N, 1.05 + (mgRs(e.tohum + j * 50 + i + n * 3) - 0.5) * 0.35); i ? c.lineTo(px, py) : c.moveTo(px, py); }
+          c.stroke();
+        }
+        c.restore();
+      } else if (e.tur === "yildiz"){
+        const r = e.r * k * (o < 0.25 ? 0.5 + 2 * o : 1), al = o < 0.4 ? 1 : 1 - (o - 0.4) / 0.6;
+        c.save(); c.translate(e.x, e.y); c.globalAlpha = al;
+        for (let i = 0; i < 9; i++){
+          const a = e.a * TAM + i / 9 * TAM, L = r * (1.3 + mgRs(e.tohum + i) * 0.9);
+          c.strokeStyle = "#ffc23a"; c.lineWidth = 2.2; c.beginPath(); c.moveTo(Math.cos(a) * r * 0.35, Math.sin(a) * r * 0.35); c.lineTo(Math.cos(a) * L, Math.sin(a) * L); c.stroke();
+        }
+        c.rotate(e.a * 3); c.fillStyle = "#fffbe8"; c.strokeStyle = "#e09a1a"; c.lineWidth = 1; const q = r * 0.75;
+        c.beginPath(); c.moveTo(0, -q); c.lineTo(q * 0.22, -q * 0.22); c.lineTo(q, 0); c.lineTo(q * 0.22, q * 0.22);
+        c.lineTo(0, q); c.lineTo(-q * 0.22, q * 0.22); c.lineTo(-q, 0); c.lineTo(-q * 0.22, -q * 0.22); c.closePath(); c.fill(); c.stroke();
+        c.restore();
+      } else if (e.tur === "patlama"){
+        const g = mgEc(o / 0.35), al = 1 - o;
+        c.save(); c.translate(e.x, e.y); c.globalCompositeOperation = "lighter";
+        const isik = c.createRadialGradient(0, 0, 2, 0, 0, e.R * 0.5);
+        isik.addColorStop(0, "rgba(255,255,240," + (al * 0.6) + ")"); isik.addColorStop(0.4, "rgba(255,200,80," + (al * 0.45) + ")"); isik.addColorStop(1, "rgba(255,170,40,0)");
+        c.fillStyle = isik; c.beginPath(); c.ellipse(0, 0, e.R * 0.5, e.R * 0.3, 0, 0, TAM); c.fill();
+        c.globalCompositeOperation = "source-over"; c.strokeStyle = "rgba(150,90,10,.55)"; c.lineWidth = 0.8;
+        for (let i = 0; i < e.boy.length; i++){
+          const a = i / e.boy.length * TAM, L = e.R * 0.68 * e.boy[i] * g, w = 0.09;
+          if (L < 14) continue;
+          c.globalAlpha = al; c.fillStyle = i % 2 ? "#ffc82e" : "#fff0a8";
+          c.beginPath(); c.moveTo(Math.cos(a - w) * 6, Math.sin(a - w) * 4); c.lineTo(Math.cos(a) * L, Math.sin(a) * L * 0.55 - L * 0.25);
+          c.lineTo(Math.cos(a + w) * 6, Math.sin(a + w) * 4); c.closePath(); c.fill(); c.stroke();
+        }
+        c.restore();
+      } else if (e.tur === "simsek"){
+        c.save(); c.globalAlpha = 1 - o;
+        mgSimsekYolu(c, e, e.x, e.y - 4);
+        c.strokeStyle = "#1f8fe0"; c.lineWidth = 3.6; c.stroke(); c.strokeStyle = "#ffffff"; c.lineWidth = 1.2; c.stroke();
+        c.restore();
+      } else if (e.tur === "toz"){
+        const r = e.r * k * (0.6 + 0.9 * o); c.globalAlpha = (1 - o) * 0.85;
+        c.fillStyle = "#eadfc0"; c.strokeStyle = "#8c7650"; c.lineWidth = 1;
+        for (let i = 0; i < 3; i++){ const ox = (i - 1) * r * 0.75, oy = -Math.abs(i - 1) * -r * 0.2 - o * 6;
+          c.beginPath(); c.arc(e.x + ox, e.y + oy, r * (i === 1 ? 1 : 0.75), 0, TAM); c.fill(); c.stroke(); }
+      } else if (e.tur === "kaya" || e.tur === "damla"){
+        const px = e.x, py = e.y - e.z, r = e.r * k;
+        c.globalAlpha = o < 0.8 ? 1 : (1 - o) / 0.2;
+        if (e.tur === "kaya"){
+          c.save(); c.translate(px, py); c.rotate(e.aci || 0); c.fillStyle = "#9a7a55"; c.strokeStyle = "#3b2414"; c.lineWidth = 1;
+          c.beginPath(); c.ellipse(0, 0, r * 1.15, r * 0.85, 0, 0, TAM); c.fill(); c.stroke();
+          c.fillStyle = "#c9a878"; c.beginPath(); c.arc(-r * 0.3, -r * 0.25, r * 0.35, 0, TAM); c.fill(); c.restore();
+        } else {
+          c.fillStyle = "#6cc3ef"; c.strokeStyle = "#1d4e73"; c.lineWidth = 1;
+          c.beginPath(); c.arc(px, py, r * 1.1, 0, TAM); c.fill(); c.stroke();
+          c.fillStyle = "#ffffff"; c.beginPath(); c.arc(px - r * 0.35, py - r * 0.35, r * 0.35, 0, TAM); c.fill();
+        }
+      } else if (e.tur === "kivilcim"){
+        c.globalAlpha = (1 - o) * (0.65 + 0.35 * Math.sin(e.yas * 30 + e.tohum));
+        c.fillStyle = e.tohum % 3 < 1 ? "#fff6c8" : "#ffbf2e"; c.strokeStyle = "rgba(150,90,10,.6)"; c.lineWidth = 0.7;
+        c.beginPath(); c.arc(e.x, e.y - e.z, 1.7 * k, 0, TAM); c.fill(); c.stroke();
+      }
+    }
+    c.restore();
+  }
+  function mgCiz2BKod(c, t){   // sprite yüklenemezse kodla çizilen eski görünüş
     const m = muhafiz; if (!m || m.olu > 0) return;
     const x = m.x, y = m.y;
     if (mgHazir() && asama === "oyunda"){
@@ -269,6 +486,7 @@
     c.restore();
   }
   function mgUst2B(c, t){
+    if (!mgKontrol) mgUstEfektCiz(c, t);
     const m = muhafiz; if (!m || mgKontrol || (asama !== "oyunda" && asama !== "ara")) return;
     c.save();
     if (m.olu > 0){
