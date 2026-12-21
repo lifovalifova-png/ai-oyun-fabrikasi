@@ -80,6 +80,7 @@ exec(open(KOK+"/gelgit3d/kaynak/yama6.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama7.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama8.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama9.py",encoding="utf-8").read())
+exec(open(KOK+"/gelgit3d/kaynak/yama10.py",encoding="utf-8").read())
 i=s.rindex('</body>')
 s=s[:i]+'<script>'+yakin+'</script>\n'+s[i:]
 open(KOK+'/gelgit3d/index.html','w',encoding='utf-8').write(s)

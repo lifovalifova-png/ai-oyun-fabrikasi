@@ -6,7 +6,7 @@ const css = document.createElement("style");
 css.textContent = `
 body.mg-acik #kulePanel,body.mg-acik #dalgaBilgi,body.mg-acik #kuleMenu{visibility:hidden;}
 .mg-yardim{transition:opacity .8s;} .mg-yardim.gizli{opacity:0 !important;}
-#mgVinyet{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .6s;box-shadow:inset 0 0 140px 10px rgba(242,193,78,.32);}
+#mgVinyet{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .6s;box-shadow:inset 0 0 170px 30px rgba(8,18,34,.5);}
 body.mg-acik #mgVinyet{opacity:1;}
 #mgVinyet.son{box-shadow:inset 0 0 160px 20px rgba(226,87,76,.5);animation:mgSon .45s ease-in-out infinite alternate;}
 @keyframes mgSon{from{opacity:.45}to{opacity:1}}
@@ -28,7 +28,7 @@ body.mg-acik #mgHud{display:block;}
          background:conic-gradient(rgba(242,193,78,.55) var(--dolu,360deg), rgba(14,39,54,.92) 0);}
 #mgDarbe:disabled{opacity:.7;cursor:not-allowed;}
 #mgSaldir{display:none;width:86px;height:86px;border-radius:50%;justify-content:center;font-size:15px;}
-.mg-yardim{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));font-size:12px;line-height:1.5;opacity:.8;background:rgba(14,39,54,.6);
+.mg-yardim{position:absolute;left:12px;top:62px;font-size:12px;line-height:1.5;opacity:.8;background:rgba(14,39,54,.6);
            padding:6px 10px;border-radius:10px;}
 #mgJoy{position:absolute;left:0;top:90px;bottom:0;width:42%;pointer-events:auto;display:none;touch-action:none;}
 #mgSaldir,#mgDarbe,.mg-dugmeler{touch-action:none;}
@@ -41,6 +41,13 @@ body.mg-acik #mgHud{display:block;}
   #mgDon{top:104px;} #mgOto{top:152px;} }
 
 @media (pointer:coarse){ #mgNot{left:max(12px,env(safe-area-inset-left));transform:none;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 64px);} }
+#mgKombo{position:fixed;right:max(26px,env(safe-area-inset-right));top:26%;z-index:13;pointer-events:none;text-align:right;font-family:"Lilita One",system-ui,sans-serif;line-height:.95;opacity:0;transition:opacity .25s;}
+#mgKombo.acik{opacity:1;}
+#mgKombo b{display:block;font-weight:400;font-size:clamp(40px,7vw,84px);color:#fff;-webkit-text-stroke:3px #2a1c17;paint-order:stroke fill;text-shadow:0 5px 0 #2a1c17;transform-origin:100% 50%;}
+#mgKombo.vur b{animation:mgKomboVur .22s ease-out;}
+@keyframes mgKomboVur{0%{transform:scale(1.55) rotate(-5deg);color:#ffe29a}100%{transform:none}}
+#mgKombo span{display:block;font-size:clamp(17px,2.4vw,30px);color:#ffd25a;-webkit-text-stroke:2px #2a1c17;paint-order:stroke fill;}
+@media (max-height:500px){#mgKombo{top:20%;}}
 /* Gelgit Hamlesi düğmesi */
 #mgHamle{width:78px;height:78px;border-radius:50%;justify-content:center;border-color:#4fc3e0;
          background:conic-gradient(rgba(79,195,224,.55) var(--dolu,0deg), rgba(14,39,54,.92) 0);}
@@ -109,6 +116,17 @@ document.body.appendChild(hudEl);
 const ara = document.createElement("div"); ara.id = "mgAra";
 ara.innerHTML = `<div class="bant"><i class="hiz"></i><i class="hiz2"></i></div><img alt=""><b></b>`;
 document.body.appendChild(ara);
+const komboEl = document.createElement("div"); komboEl.id = "mgKombo"; komboEl.innerHTML = "<b></b><span></span>"; document.body.appendChild(komboEl);
+let komboSon = 0;
+function komboTazele(){
+  const n = IC.kontrol() ? IC.zincir() : 0; if (n === komboSon) return;
+  if (n >= 2){
+    komboEl.firstChild.textContent = n;
+    komboEl.lastChild.textContent = n >= 20 ? LL("DURDURULAMAZ!", "UNSTOPPABLE!") : n >= 12 ? LL("HARİKA!", "AMAZING!") : n >= 6 ? LL("GÜZEL!", "NICE!") : LL("VURUŞ", "HITS");
+    komboEl.classList.add("acik"); if (n > komboSon) yeniden(komboEl, "vur");
+  } else komboEl.classList.remove("acik");
+  komboSon = n;
+}
 const kareEl = document.createElement("div"); kareEl.id = "mgDarbeKare"; document.body.appendChild(kareEl);
 const hs = document.createElement("div"); hs.id = "mgHamleSahne";
 hs.innerHTML = `<img alt=""><i class="hiz"></i><i class="parla"></i><i class="serit ust"></i><i class="serit alt"></i><b></b>`;
@@ -185,11 +203,11 @@ $("mgSaldir").addEventListener("pointerdown", e => { e.preventDefault(); IC.mgSa
 let dongu = false, yardimZaman = 0;
 function adim(){
   if (!acikMi()){ dongu = false; return; }
-  girdiYaz(); hudTazele(IC.muhafiz());
+  girdiYaz(); hudTazele(IC.muhafiz()); komboTazele();
   requestAnimationFrame(adim);
 }
 function metinler(){
-  $("mgSureAd").textContent = LL("Muhafız Gözü · ağır çekim", "Warden's Eye · slow-mo");
+  $("mgSureAd").textContent = LL("Muhafız Gözü", "Warden's Eye");
   $("mgYardim").innerHTML = LL("WASD / oklar yürü · Shift koş · Tık / E vur · C Ağır Darbe · R Gelgit Hamlesi<br>O otomatik · P duraklat · V / Esc geri dön",
                                "WASD / arrows move · Shift run · Click / E strike · C Heavy Blow · R Tidal Strike<br>O auto · P pause · V / Esc back");
   $("mgDon").querySelector("b").textContent = LL("Geri dön", "Back");
@@ -209,6 +227,7 @@ window.addEventListener("mg-basla", () => {
   if (!dongu){ dongu = true; requestAnimationFrame(adim); }
 });
 window.addEventListener("mg-bitir", () => {
+  komboEl.classList.remove("acik"); komboSon = 0;
   document.body.classList.remove("mg-acik"); ara.classList.remove("acik"); hs.classList.remove("acik");
   for (const k in tus) tus[k] = false; joy.aktif = false;
 });

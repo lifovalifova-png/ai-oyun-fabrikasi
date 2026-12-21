@@ -13,14 +13,15 @@
   const MG = {sure: 30, bekleme: 45, ilkBekleme: 8, hiz: 68, kosu: 1.45, can: 150, hasar: 12, atis: 0.55, menzil: 32, aci: 1.1,
               aura: 130, auraHiz: 1.3, darbeBekleme: 5, darbeYaricap: 72, darbeHasar: 2.4, sersem: 1.3, itme: 45,
               nobetAlan: 230, dogus: 12, nobetBonus: 10, otoDarbeBekleme: 9, otoDarbeAdet: 3,
-              hamleSeri: 8, hamleYaricap: 320, hamleHasar: 5, hamleItme: 90, hamleSersem: 2};
-  // Muhafız Gözü ödülü: 3B açıkken dünya ağır çekime girer (Muhafız tam hızda kalır), kılıç %70 sert keser,
+              hamleSeri: 8, hamleYaricap: 320, hamleHasar: 5, hamleItme: 90, hamleSersem: 2, atilma: 112};
+  // Muhafız Gözü ödülü: 3B açıkken dünya ağır çekime girer (Muhafız tam hızda kalır), kılıç %40 sert keser,
   // Ağır Darbe 5 sn'de dolar, dalga arası sayacı durur.
-  const MG_YAVAS = 0.55, MG_GOZ_HASAR = 1.7, MG_DARBE_ANIM = 0.62;
+  const MG_YAVAS = 0.55, MG_GOZ_HASAR = 1.4, MG_DARBE_ANIM = 0.62;
   const mgEf = [];                         // 2B saldırı efektleri
   const MG_ZOOM = 2.2, MG_GIRIS = 1.35, MG_HAMLE_SAHNE = 1.6;
   const mgKam = {z: 1, x: REF_W / 2, y: REF_H / 2, son: 0};
-  let mgGiris = 0, mgSeri = 0, mgHamleKullanildi = false, mgHamleBekle = 0, mgYuksekS = false;
+  let mgGiris = 0, mgSeri = 0, mgHamleKullanildi = false, mgHamleBekle = 0, mgYuksekS = false, mgZincir = 0, mgZincirZaman = 0;
+  const MG_SAVURMA = 0.34;
   const SU_ALT3 = -0.2, SU_UST3 = 1.0, CIMEN3 = 1.6;
   const MG_NOBET = {x: KALE.x - 165, y: KALE.y + 2};
   const MG_KALE = {x0: 1100, x1: 1200, y0: 250, y1: 330};
@@ -71,7 +72,7 @@
     if (yetenek){ yetenek.hedefleme = false; document.getElementById("yetenekBtn").classList.remove("hedefleme"); }
     mgKontrol = true; mgGozKalan = mgGozSure();
     mgGiris = MG_GIRIS; donmaSuresi = Math.max(donmaSuresi, MG_GIRIS);       // ara sahne: dünya donar
-    mgSeri = 0; mgHamleKullanildi = false; mgHamleBekle = 0;
+    mgSeri = 0; mgZincir = 0; mgHamleKullanildi = false; mgHamleBekle = 0; muhafiz.tampon = muhafiz.atil = 0;
     if (!mgYuksekS){                                                         // yakın çekimde zemin net kalsın: katmanları yüksek çözünürlükte çiz
       const yeni = Math.min(3, Math.round(olcek * MG_ZOOM * 4) / 4);
       if (yeni > S){ S = yeni; katmanlariHazirla(); }
@@ -91,24 +92,48 @@
     window.dispatchEvent(new CustomEvent("mg-bitir", {detail: neden || ""}));
   }
   function mgErim(d){ return MG.menzil + (d.tip.reis ? 8 : 0) + (d.tip.deniz ? 16 : 0); }
+  function mgYakinDusman(r){
+    const m = muhafiz; let h = null, e = r;
+    for (const d of dusmanlar){ const q = Math.hypot(d.x - m.x, d.y - m.y) - (d.tip.deniz ? 16 : 0); if (q < e && !(d.tip.deniz && q > MG.menzil)){ e = q; h = d; } }
+    return h;
+  }
+  function mgAtilGuncelle(dt){                // hedefe hızlı atılma; ardında mavi gölgeler bırakır, varınca vurur
+    const m = muhafiz, h = m.atilH; m.atil -= dt;
+    const dx = h.x - m.x, dy = h.y - m.y, u = Math.hypot(dx, dy) || 1, bit = h.olu || u < 20 || m.atil <= 0;
+    if (!bit){
+      const a = Math.min(u - 16, 520 * dt), nx = m.x + dx / u * a, ny = m.y + dy / u * a;
+      if (derinlik3(nx, ny) < 1.1){ m.x = nx; m.y = ny; }
+      if ((m.golge -= dt) <= 0){ m.golge = 0.05; mgEfEkle({tur: "golge", x: m.x, y: m.y, yx: Math.sin(m.yon) >= 0 ? 1 : -1, omur: 0.3}); }
+    } else { m.atil = 0; m.atilH = null; m.sayac = 0; if (!h.olu && u < mgErim(h)){ m.atildi = true; mgSaldir(); m.atildi = false; } }
+  }
   function mgSaldir(){
-    const m = muhafiz; if (!m || m.olu > 0 || m.sayac > 0 || duraklatildi) return false;
-    m.sayac = MG.atis; m.savurma = 0.28;
-    mgEfEkle({tur: "kesik", omur: 0.24});
-    const h = MG.hasar * gucCarpani(Math.max(1, dalga)) * (mgKontrol ? MG_GOZ_HASAR : 1);
+    const m = muhafiz; if (!m || m.olu > 0 || duraklatildi) return false;
+    if (m.sayac > 0 || m.atil > 0){ if (mgKontrol) m.tampon = 0.28; return false; }   // erken basış kaybolmaz
+    let bitis = false;
+    if (mgKontrol){
+      const h = mgYakinDusman(MG.atilma);
+      if (h){
+        m.yon = Math.atan2(h.x - m.x, h.y - m.y);
+        if (Math.hypot(h.x - m.x, h.y - m.y) > mgErim(h) - 6 && !h.tip.deniz && !m.atildi){ m.atil = 0.26; m.atilH = h; m.golge = 0; SES.cal("savur"); return true; }   // uzaktaysa önce atılır
+      }
+      m.komboNo = m.komboZaman > 0 ? (m.komboNo + 1) % 3 : 0; m.komboZaman = 1.15; bitis = m.komboNo === 2;
+    } else m.komboNo = 0;
+    m.sayac = MG.atis * (bitis ? 1.25 : 1); m.savurma = MG_SAVURMA; m.tampon = 0;
+    mgEfEkle({tur: "kesik", omur: bitis ? 0.34 : 0.26, no: m.komboNo});
+    const h = MG.hasar * gucCarpani(Math.max(1, dalga)) * (mgKontrol ? MG_GOZ_HASAR : 1) * (bitis ? 1.6 : 1);
     let vurdu = false, kivilcim = 0;
     for (let i = dusmanlar.length - 1; i >= 0; i--){
       const d = dusmanlar[i], dx = d.x - m.x, dy = d.y - m.y, uz = Math.hypot(dx, dy);
-      if (uz > mgErim(d)) continue;
+      if (uz > mgErim(d) * (bitis ? 1.4 : 1)) continue;
       let fark = Math.atan2(dx, dy) - m.yon; fark = (fark + Math.PI * 3) % TAM - Math.PI;
-      if (Math.abs(fark) > MG.aci && uz > 12) continue;
-      if (kivilcim++ < 3){ patlamaEkle(d.x, d.y - 10, "#ffd27a", 3); mgEfEkle({tur: "yildiz", x: d.x, y: d.y - 12, omur: 0.24, r: mgKontrol ? 11 : 9, a: Math.random()}); }
-      if (mgKontrol) mgSeri++;
+      if (!bitis && Math.abs(fark) > MG.aci && uz > 12) continue;       // üçüncü vuruş tam tur döner
+      if (kivilcim++ < 3){ patlamaEkle(d.x, d.y - 10, "#ffd27a", 3); mgEfEkle({tur: "yildiz", x: d.x + (mgKontrol ? Math.sign(dx) * 5 : 0), y: d.y - 10, omur: 0.2, r: mgKontrol ? 6.5 : 9, a: Math.random()}); }
+      if (mgKontrol){ mgSeri++; mgZincir++; mgZincirZaman = 3; if (bitis && !d.tip.reis && !d.tip.deniz) d.mesafe = Math.max(0, d.mesafe - 20); }
       hasarVer(d, h, 0, false, null); vurdu = true;
     }
     if (mgKontrol || vurdu) SES.cal(vurdu ? "kilicVur" : "savur");
     if (vurdu) m.vurdu = 0.15;
-    if (vurdu && mgKontrol) donmaSuresi = Math.max(donmaSuresi, 0.045);   // hitstop
+    if (vurdu && mgKontrol) { donmaSuresi = Math.max(donmaSuresi, bitis ? 0.1 : 0.045); if (bitis) ekranSarsinti = Math.min(1, ekranSarsinti + 0.32); }   // hitstop
     return vurdu;
   }
   function mgDarbe(oto){
@@ -126,7 +151,7 @@
       d.sersem = Math.max(d.sersem || 0, d.tip.reis ? 0.4 : MG.sersem);
       if (!d.tip.reis) d.mesafe = Math.max(0, d.mesafe - MG.itme);
       hasarVer(d, h, 0, false, null);
-      if (mgKontrol) mgSeri++;
+      if (mgKontrol){ mgSeri++; mgZincir++; mgZincirZaman = 3; }
     }
     ekranSarsinti = Math.min(1, ekranSarsinti + (mgKontrol ? 0.45 : 0.32));
     SES.cal("topVur");
@@ -225,6 +250,9 @@
     if (m.darbeKalan > 0) m.darbeKalan = Math.max(0, m.darbeKalan - gdt);
     if (m.darbeAnim > 0) m.darbeAnim = Math.max(0, m.darbeAnim - gdt);
     if (m.vurdu > 0) m.vurdu = Math.max(0, m.vurdu - gdt);
+    if (m.komboZaman > 0) m.komboZaman -= gdt;
+    if (mgZincirZaman > 0 && (mgZincirZaman -= gdt) <= 0) mgZincir = 0;
+    if (m.tampon > 0){ m.tampon -= gdt; if (mgKontrol && m.sayac <= 0 && m.olu <= 0) mgSaldir(); }
     mgEfGuncelle(dt);
     if (m.olu > 0){
       m.olu -= dt;
@@ -235,6 +263,7 @@
     if (m.darbeVur > 0){ m.darbeVur -= gdt; if (m.darbeVur <= 0){ m.darbeVur = 0; mgDarbeUygula(); } }
     let gx = m.gx, gy = m.gy, kos = m.kos;
     if (!mgKontrol || m.oto){ const k = mgOto(mgKontrol); gx = k.x; gy = k.y; kos = k.kos; }
+    if (m.atil > 0){ if (mgKontrol) mgAtilGuncelle(gdt); else m.atil = 0; gx = 0; gy = 0; }
     if (!mgKontrol && m.darbeAnim > 0){ gx = 0; gy = 0; }     // 2B darbe sırasında yerinde
     const der = derinlik3(m.x, m.y);
     const u = Math.hypot(gx, gy);
@@ -314,7 +343,8 @@
   { const p = document.getElementById("mgPortre"); if (p && MG_PORTRE_VERI.indexOf("data:") === 0) p.src = MG_PORTRE_VERI; }
   function mgKare(m, t){
     if (m.darbeAnim > 0){ const p = 1 - m.darbeAnim / MG_DARBE_ANIM; return [3, p < 0.2 ? 0 : p < 0.36 ? 1 : p < 0.8 ? 2 : 3]; }
-    if (m.savurma > 0) return [2, Math.min(3, Math.floor((1 - m.savurma / 0.28) * 4))];
+    if (m.atil > 0) return [3, 0];
+    if (m.savurma > 0){ const p = 1 - m.savurma / MG_SAVURMA; return [2, p < 0.12 ? 0 : p < 0.72 ? 2 : 3]; }
     if (m.yuruyor) return [1, Math.floor(m.adim / 9) % 4];
     return [0, Math.floor(t * 4) % 4];
   }
@@ -329,15 +359,24 @@
     }
     const [sat, kare] = mgKare(m, t), sb = mgBoy(), S = MG_SPR.s;
     const havada = sat === 3 && kare === 1;
-    SANAT.golge(c, x, y + 9, havada ? 9 : 12, havada ? 3.5 : 4.5, havada ? 0.2 : 0.3);
-    const yonX = Math.sin(m.yon) >= 0 ? 1 : -1;
-    c.save(); c.translate(x, y - (havada ? 4 * sb : 0)); c.scale(yonX * sb, sb);
+    const suda = !havada && sularAltindaMi(x, y + 8);
+    if (!suda) SANAT.golge(c, x, y + 9, havada ? 9 : 12, havada ? 3.5 : 4.5, havada ? 0.2 : 0.3);
+    let yonX = Math.sin(m.yon) >= 0 ? 1 : -1;
+    const svp = m.savurma > 0 ? 1 - m.savurma / MG_SAVURMA : 0, atilim = sat === 2 ? Math.sin(Math.min(1, svp * 1.5) * Math.PI) * 5 * yonX * sb : 0;
+    const don = sat === 2 && m.komboNo === 2 && svp < 0.6 ? Math.cos(svp / 0.6 * TAM) : 1;      // üçüncü vuruş: kendi çevresinde döner
+    c.save(); c.translate(x + atilim, y - (havada ? 4 * sb : 0)); c.scale(yonX * sb * (Math.abs(don) < 0.25 ? 0.25 * (Math.sign(don) || 1) : don), sb);
     if (havada){   // sıçrayış: altta hız çizgileri
       c.save(); c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1.2; c.lineCap = "round";
       for (const dx of [-6, 0, 6]){ c.beginPath(); c.moveTo(dx, 4); c.lineTo(dx + 1, 13 + Math.abs(dx) * 0.3); c.stroke(); }
       c.restore();
     }
-    c.drawImage(MG_SPR.im, kare * MG_SPR.h, sat * MG_SPR.h, MG_SPR.h, MG_SPR.h, -MG_SPR.ax * S, 10.5 - MG_SPR.ay * S, MG_SPR.h * S, MG_SPR.h * S);
+    if (suda){                              // bacaklar suyun altında
+      c.save(); c.beginPath(); c.rect(-40, -70, 80, 74.5); c.clip(); c.drawImage(MG_SPR.im, kare * MG_SPR.h, sat * MG_SPR.h, MG_SPR.h, MG_SPR.h, -MG_SPR.ax * S, 10.5 - MG_SPR.ay * S, MG_SPR.h * S, MG_SPR.h * S); c.restore();
+      c.save(); c.beginPath(); c.rect(-40, 4.5, 80, 20); c.clip(); c.globalAlpha = 0.3; c.drawImage(MG_SPR.im, kare * MG_SPR.h, sat * MG_SPR.h, MG_SPR.h, MG_SPR.h, -MG_SPR.ax * S, 10.5 - MG_SPR.ay * S, MG_SPR.h * S, MG_SPR.h * S); c.restore();
+      c.strokeStyle = "rgba(244,251,246,.8)"; c.lineWidth = 1; const hl = 11 + Math.sin(t * 5) * 0.8;
+      c.beginPath(); c.ellipse(0, 4.5, hl, hl * 0.3, 0, 0, TAM); c.stroke();
+      c.globalAlpha = 0.45; c.beginPath(); c.ellipse(0, 4.5, hl * 1.45, hl * 0.44, 0, 0, TAM); c.stroke(); c.globalAlpha = 1;
+    } else c.drawImage(MG_SPR.im, kare * MG_SPR.h, sat * MG_SPR.h, MG_SPR.h, MG_SPR.h, -MG_SPR.ax * S, 10.5 - MG_SPR.ay * S, MG_SPR.h * S, MG_SPR.h * S);
     if (sat === 2 && kare === 0){   // kılıç kalkarken ucunda mavi parıltı
       c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = "#bff4ff";
       const r = 3 + Math.sin(t * 40) * 0.8; c.translate(-14.5, -30.5);
@@ -399,7 +438,12 @@
     c.save(); c.lineCap = "round"; c.lineJoin = "round";
     for (const e of mgEf){
       if (e.yas < 0) continue; const o = e.yas / e.omur;
-      if (e.tur === "catlak"){
+      if (e.tur === "golge"){
+        if (!MG_SPR.hazir) continue;
+        if (!MG_SPR.mavi) MG_SPR.mavi = siluetYap({cv: MG_SPR.im, w: 0, h: 0, ax: 0, ay: 0}, "#63cdfb").cv;
+        const sb = mgBoy(), S2 = MG_SPR.s; c.save(); c.globalAlpha = 0.5 * (1 - o); c.translate(e.x, e.y); c.scale(e.yx * sb, sb);
+        c.drawImage(MG_SPR.mavi, 0, 3 * MG_SPR.h, MG_SPR.h, MG_SPR.h, -MG_SPR.ax * S2, 10.5 - MG_SPR.ay * S2, MG_SPR.h * S2, MG_SPR.h * S2); c.restore();
+      } else if (e.tur === "catlak"){
         const g = mgEc(o / 0.08), al = o < 0.7 ? 0.85 : 0.85 * (1 - (o - 0.7) / 0.3);
         for (const yol of e.kollar){
           const n = Math.max(1, Math.round((yol.length - 1) * g));
@@ -427,24 +471,24 @@
       c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
       if (e.tur === "kesik"){
         const m = muhafiz; if (!m || m.olu > 0) continue;
-        const sb = mgBoy(), yx = Math.sin(m.yon) >= 0 ? 1 : -1;
-        c.save(); c.translate(m.x, m.y); c.scale(yx * sb, sb);
-        const A0 = -2.7, A1 = 0.95, bas = A0 + (A1 - A0) * mgEc(o / 0.5), son = A0 + (A1 - A0) * Math.max(0, (o - 0.2) / 0.8);
-        const nok = (a, r) => [2 + Math.cos(a) * 24 * r, -12 + Math.sin(a) * 11 * r], N = 20;
-        c.beginPath();
-        for (let i = 0; i <= N; i++){ const [px, py] = nok(son + (bas - son) * i / N, 1.1); i ? c.lineTo(px, py) : c.moveTo(px, py); }
-        for (let i = N; i >= 0; i--){ const u = i / N, [px, py] = nok(son + (bas - son) * u, 1.1 - 0.45 * Math.pow(u, 1.4)); c.lineTo(px, py); }
-        c.closePath(); c.globalAlpha = 0.75 * (1 - o); c.fillStyle = "#47b8f5"; c.fill();
-        c.globalAlpha = 0.5 * (1 - o); c.strokeStyle = "#1660a0"; c.lineWidth = 0.9; c.stroke();
-        c.beginPath();
-        for (let i = 0; i <= N; i++){ const [px, py] = nok(son + (bas - son) * i / N, 1.0); i ? c.lineTo(px, py) : c.moveTo(px, py); }
-        c.globalAlpha = 1 - o * 0.8; c.strokeStyle = "#ffffff"; c.lineWidth = 2.4; c.stroke();
-        c.strokeStyle = "#d9f7ff"; c.lineWidth = 1;
-        for (let j = 0; j < 2; j++){
-          c.beginPath(); const n = Math.floor(e.yas / 0.04);
-          for (let i = 0; i <= N; i++){ const [px, py] = nok(son + (bas - son) * i / N, 1.05 + (mgRs(e.tohum + j * 50 + i + n * 3) - 0.5) * 0.35); i ? c.lineTo(px, py) : c.moveTo(px, py); }
-          c.stroke();
-        }
+        const sb = mgBoy(), yx = Math.sin(m.yon) >= 0 ? 1 : -1, no = e.no || 0;
+        const A0 = no === 0 ? -2.15 : no === 1 ? 1.25 : -2.6, A1 = no === 0 ? 1.05 : no === 1 ? -1.75 : -2.6 + TAM * 1.02;
+        const rx = no === 2 ? 35 : 28, ry = no === 2 ? 17 : 23, eg = no === 2 ? 0 : no ? 0.18 : -0.22;
+        const bas = A0 + (A1 - A0) * mgEc(o / 0.55), son = A0 + (A1 - A0) * Math.pow(Math.max(0, (o - 0.18) / 0.82), 1.3), N = 26;
+        const hilal = (dis, kal) => {           // ucu sivri, başı dolgun hilal
+          c.beginPath();
+          for (let i = 0; i <= N; i++){ const a = son + (bas - son) * i / N; c.lineTo(Math.cos(a) * rx * dis, Math.sin(a) * ry * dis); }
+          for (let i = N; i >= 0; i--){ const u = i / N, a = son + (bas - son) * u, q = dis - kal * Math.sin(Math.pow(u, 1.7) * Math.PI * 0.94); c.lineTo(Math.cos(a) * rx * q, Math.sin(a) * ry * q); }
+          c.closePath();
+        };
+        const al = o < 0.55 ? 1 : 1 - (o - 0.55) / 0.45;
+        c.save(); c.translate(m.x, m.y - 13 * sb); c.scale(yx * sb, sb); c.rotate(eg);
+        c.globalAlpha = al * 0.35; c.fillStyle = "#1c7fd6"; hilal(1.1, 0.62); c.fill();
+        c.globalAlpha = al * 0.92; c.fillStyle = no === 2 ? "#ffd25a" : "#5ccbff"; hilal(1.03, 0.4); c.fill();
+        c.globalAlpha = al; c.fillStyle = "#ffffff"; hilal(1, 0.22); c.fill();
+        c.lineCap = "round"; c.lineWidth = 0.8; c.strokeStyle = "#ffffff";      // hız çizgileri
+        for (let j = 0; j < 3; j++){ const q = 0.72 - j * 0.13, k0 = son + (bas - son) * (0.35 + j * 0.12); c.globalAlpha = al * (0.6 - j * 0.15);
+          c.beginPath(); for (let i = 0; i <= 10; i++){ const a = k0 + (bas - k0) * i / 10 * 0.92; c.lineTo(Math.cos(a) * rx * q, Math.sin(a) * ry * q); } c.stroke(); }
         c.restore();
       } else if (e.tur === "yildiz"){
         const r = e.r * k * (o < 0.25 ? 0.5 + 2 * o : 1), al = o < 0.4 ? 1 : 1 - (o - 0.4) / 0.6;

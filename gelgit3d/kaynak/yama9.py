@@ -7,6 +7,6 @@ rep("""      ctx.translate((Math.random()*2-1)*10*guc, (Math.random()*2-1)*10*gu
     }
     mgKamUygula(ctx);                     // Muhafız Gözü yakın çekim kamerası
 """)
-rep("  window.GELGIT_IC = {", """  window.GELGIT_IC = {mgHamle: mgHamle, hamleHazir: mgHamleHazir, hamleKullanildi: () => mgHamleKullanildi, seri: () => mgSeri,
+rep("  window.GELGIT_IC = {", """  window.GELGIT_IC = {mgHamle: mgHamle, hamleHazir: mgHamleHazir, hamleKullanildi: () => mgHamleKullanildi, seri: () => mgSeri, zincir: () => mgZincir,
     kam: () => mgKam, giris: () => mgGiris, gorsel: () => ({ara: MG_ARA_VERI, hamle: MG_HAMLE_VERI}), """)
 rep('const SURUM = "1.15-p3 · 21.12.2026";', 'const SURUM = "1.15-p4 · 21.12.2026";')
