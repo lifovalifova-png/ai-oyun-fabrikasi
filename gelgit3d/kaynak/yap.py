@@ -3,11 +3,11 @@ import os
 KOK=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 s=open(KOK+'/gelgit/index.html',encoding='utf-8').read()
 sim=open(''+KOK+'/gelgit3d/kaynak/sim.js',encoding='utf-8').read()
-goz=open(''+KOK+'/gelgit3d/kaynak/goz3d.js',encoding='utf-8').read()
 import base64
 def veri(ad, tur): return 'data:'+tur+';base64,'+base64.b64encode(open(KOK+'/gelgit3d/kaynak/gorsel/'+ad,'rb').read()).decode()
 sim=sim.replace('__MG_ATLAS__',veri('muhafiz_atlas.webp','image/webp')).replace('__MG_PORTRE__',veri('muhafiz_portre.webp','image/webp'))
-three=open(''+os.environ.get('THREE_JS','three.min.js')+'',encoding='utf-8').read()
+sim=sim.replace('__MG_ARA__',veri('muhafiz_ara_sahne.webp','image/webp')).replace('__MG_HAMLE__',veri('gelgit_hamlesi.webp','image/webp'))
+yakin=open(KOK+'/gelgit3d/kaynak/yakin.js',encoding='utf-8').read()
 def rep(old,new):
     global s
     assert s.count(old)==1,(old[:80], s.count(old)); s=s.replace(old,new)
@@ -79,7 +79,8 @@ exec(open(KOK+"/gelgit3d/kaynak/yama5.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama6.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama7.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama8.py",encoding="utf-8").read())
+exec(open(KOK+"/gelgit3d/kaynak/yama9.py",encoding="utf-8").read())
 i=s.rindex('</body>')
-s=s[:i]+'<script>'+three+'</script>\n<script>'+goz+'</script>\n'+s[i:]
+s=s[:i]+'<script>'+yakin+'</script>\n'+s[i:]
 open(KOK+'/gelgit3d/index.html','w',encoding='utf-8').write(s)
 print('ok', len(s))

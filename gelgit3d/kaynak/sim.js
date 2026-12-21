@@ -1,4 +1,7 @@
-  /* ---------- MUHAFIZ (prototip): 2B'de kendi savaşan kahraman + Muhafız Gözü ile sınırlı süre 3B kontrol ----------
+  /* ---------- MUHAFIZ (prototip): 2B'de kendi savaşan kahraman + Muhafız Gözü ile sınırlı süre yakın çekim kontrol ----------
+     1.15-p4: 3B kaldırıldı. Muhafız Gözü = anime ara sahnesi + 2B haritada 2,2× yakın çekim (kamera kahramanı izler),
+     hitstop, Ağır Darbe'de darbe karesi; seri 8 isabete ulaşınca bir kez "Gelgit Hamlesi" (tam ekran ara sahne + dev dalga).
+     Arayüz ve girdi: yakin.js. Eski 3B kod (goz3d.js) arşivde, derlemeye girmez.
      2B: Muhafız kale önündeki nöbet yerinin çevresinde (NOBET_ALAN) kendiliğinden savaşır, uzaklaşmaz.
          Düşerse bir süre sonra nöbet yerinde yeniden doğar.
      3B (Muhafız Gözü): Kale Topu gibi dolan bir yetenek. Açılınca kamera kahramanın arkasına iner, kontrol oyuncuya geçer,
@@ -9,11 +12,15 @@
      Ganimet: Uzun nöbet (3B süresi +10 sn; temel süre 30 sn), Altın sancak (daha çabuk dolar), Bronz zırh (can +%40, çabuk döner). */
   const MG = {sure: 30, bekleme: 45, ilkBekleme: 8, hiz: 68, kosu: 1.45, can: 150, hasar: 12, atis: 0.55, menzil: 32, aci: 1.1,
               aura: 130, auraHiz: 1.3, darbeBekleme: 5, darbeYaricap: 72, darbeHasar: 2.4, sersem: 1.3, itme: 45,
-              nobetAlan: 230, dogus: 12, nobetBonus: 10, otoDarbeBekleme: 9, otoDarbeAdet: 3};
+              nobetAlan: 230, dogus: 12, nobetBonus: 10, otoDarbeBekleme: 9, otoDarbeAdet: 3,
+              hamleSeri: 8, hamleYaricap: 320, hamleHasar: 5, hamleItme: 90, hamleSersem: 2};
   // Muhafız Gözü ödülü: 3B açıkken dünya ağır çekime girer (Muhafız tam hızda kalır), kılıç %70 sert keser,
   // Ağır Darbe 5 sn'de dolar, dalga arası sayacı durur.
   const MG_YAVAS = 0.55, MG_GOZ_HASAR = 1.7, MG_DARBE_ANIM = 0.62;
   const mgEf = [];                         // 2B saldırı efektleri
+  const MG_ZOOM = 2.2, MG_GIRIS = 1.35, MG_HAMLE_SAHNE = 1.6;
+  const mgKam = {z: 1, x: REF_W / 2, y: REF_H / 2, son: 0};
+  let mgGiris = 0, mgSeri = 0, mgHamleKullanildi = false, mgHamleBekle = 0, mgYuksekS = false;
   const SU_ALT3 = -0.2, SU_UST3 = 1.0, CIMEN3 = 1.6;
   const MG_NOBET = {x: KALE.x - 165, y: KALE.y + 2};
   const MG_KALE = {x0: 1100, x1: 1200, y0: 250, y1: 330};
@@ -63,6 +70,13 @@
     kuleMenusuKapat(); seciliKule = null;
     if (yetenek){ yetenek.hedefleme = false; document.getElementById("yetenekBtn").classList.remove("hedefleme"); }
     mgKontrol = true; mgGozKalan = mgGozSure();
+    mgGiris = MG_GIRIS; donmaSuresi = Math.max(donmaSuresi, MG_GIRIS);       // ara sahne: dünya donar
+    mgSeri = 0; mgHamleKullanildi = false; mgHamleBekle = 0;
+    if (!mgYuksekS){                                                         // yakın çekimde zemin net kalsın: katmanları yüksek çözünürlükte çiz
+      const yeni = Math.min(3, Math.round(olcek * MG_ZOOM * 4) / 4);
+      if (yeni > S){ S = yeni; katmanlariHazirla(); }
+      mgYuksekS = true;
+    }
     document.getElementById("uyari").classList.remove("gorunur");
     const m = muhafiz; m.oto = false; m.gx = m.gy = 0; m.darbeKalan = Math.min(m.darbeKalan, 1);
     SES.cal("boru"); mgDugme();
@@ -71,7 +85,7 @@
   }
   function mgBitir(neden){
     if (!mgKontrol) return;
-    mgKontrol = false; mgBeklemeKalan = mgBeklemeSure();
+    mgKontrol = false; mgBeklemeKalan = mgBeklemeSure(); mgGiris = 0; mgHamleBekle = 0;
     if (muhafiz){ muhafiz.gx = muhafiz.gy = 0; muhafiz.kos = muhafiz.saldir = muhafiz.oto = false; }
     mgDugme();
     window.dispatchEvent(new CustomEvent("mg-bitir", {detail: neden || ""}));
@@ -80,7 +94,7 @@
   function mgSaldir(){
     const m = muhafiz; if (!m || m.olu > 0 || m.sayac > 0 || duraklatildi) return false;
     m.sayac = MG.atis; m.savurma = 0.28;
-    if (!mgKontrol) mgEfEkle({tur: "kesik", omur: 0.24});
+    mgEfEkle({tur: "kesik", omur: 0.24});
     const h = MG.hasar * gucCarpani(Math.max(1, dalga)) * (mgKontrol ? MG_GOZ_HASAR : 1);
     let vurdu = false, kivilcim = 0;
     for (let i = dusmanlar.length - 1; i >= 0; i--){
@@ -88,11 +102,13 @@
       if (uz > mgErim(d)) continue;
       let fark = Math.atan2(dx, dy) - m.yon; fark = (fark + Math.PI * 3) % TAM - Math.PI;
       if (Math.abs(fark) > MG.aci && uz > 12) continue;
-      if (!mgKontrol && kivilcim++ < 3){ patlamaEkle(d.x, d.y - 10, "#ffd27a", 3); mgEfEkle({tur: "yildiz", x: d.x, y: d.y - 12, omur: 0.24, r: 9, a: Math.random()}); }
+      if (kivilcim++ < 3){ patlamaEkle(d.x, d.y - 10, "#ffd27a", 3); mgEfEkle({tur: "yildiz", x: d.x, y: d.y - 12, omur: 0.24, r: mgKontrol ? 11 : 9, a: Math.random()}); }
+      if (mgKontrol) mgSeri++;
       hasarVer(d, h, 0, false, null); vurdu = true;
     }
     if (mgKontrol || vurdu) SES.cal(vurdu ? "kilicVur" : "savur");
     if (vurdu) m.vurdu = 0.15;
+    if (vurdu && mgKontrol) donmaSuresi = Math.max(donmaSuresi, 0.045);   // hitstop
     return vurdu;
   }
   function mgDarbe(oto){
@@ -110,11 +126,55 @@
       d.sersem = Math.max(d.sersem || 0, d.tip.reis ? 0.4 : MG.sersem);
       if (!d.tip.reis) d.mesafe = Math.max(0, d.mesafe - MG.itme);
       hasarVer(d, h, 0, false, null);
+      if (mgKontrol) mgSeri++;
     }
     ekranSarsinti = Math.min(1, ekranSarsinti + (mgKontrol ? 0.45 : 0.32));
     SES.cal("topVur");
-    if (mgKontrol) window.dispatchEvent(new Event("mg-darbe"));
-    else mgDarbeEfekti(m.x, m.y + 8);
+    mgDarbeEfekti(m.x, m.y + 8);
+    if (mgKontrol){ donmaSuresi = Math.max(donmaSuresi, 0.11); window.dispatchEvent(new Event("mg-darbe")); }
+  }
+  // Gelgit Hamlesi: Göz başına bir kez, seri dolunca. Tam ekran ara sahne, sonra kahramandan dev bir dalga yayılır.
+  function mgHamleHazir(){ return mgKontrol && !mgHamleKullanildi && mgSeri >= MG.hamleSeri && !!muhafiz && muhafiz.olu <= 0; }
+  function mgHamle(){
+    if (!mgHamleHazir() || duraklatildi || mgGiris > 0) return false;
+    const m = muhafiz; mgHamleKullanildi = true;
+    m.darbeAnim = MG_DARBE_ANIM; m.gx = m.gy = 0;
+    donmaSuresi = Math.max(donmaSuresi, MG_HAMLE_SAHNE); mgHamleBekle = 0.12;   // sahne bitince dalga
+    window.dispatchEvent(new Event("mg-hamle"));
+    return true;
+  }
+  function mgHamleUygula(){
+    const m = muhafiz; if (!m) return;
+    const h = MG.hasar * MG.hamleHasar * gucCarpani(Math.max(1, dalga));
+    for (let i = dusmanlar.length - 1; i >= 0; i--){
+      const d = dusmanlar[i];
+      if (Math.hypot(d.x - m.x, d.y - m.y) > MG.hamleYaricap) continue;
+      d.sersem = Math.max(d.sersem || 0, d.tip.reis ? 0.6 : MG.hamleSersem);
+      if (!d.tip.reis) d.mesafe = Math.max(0, d.mesafe - MG.hamleItme);
+      hasarVer(d, h, 0, false, null);
+    }
+    ekranSarsinti = 1; SES.cal("topVur");
+    mgEfEkle({tur: "dalga", x: m.x, y: m.y + 6, omur: 0.9, R: MG.hamleYaricap});
+    mgEfEkle({tur: "halka", x: m.x, y: m.y + 6, omur: 0.6, R: MG.hamleYaricap * 0.45, renk: "#fff6d8"});
+    for (let i = 0; i < 26; i++){ const a = Math.random() * TAM, h2 = 80 + Math.random() * 160;
+      mgEfEkle({tur: "damla", x: m.x, y: m.y, z: 4, vx: Math.cos(a) * h2, vy: Math.sin(a) * h2 * 0.55, vz: 120 + Math.random() * 120, g: 420, omur: 1.6, r: 2 + Math.random() * 2, gecikme: Math.random() * 0.3}); }
+    window.dispatchEvent(new Event("mg-darbe"));
+  }
+  // Yakın çekim kamera: gerçek zamanda yumuşak; ara sahne bitince yaklaşır, Göz bitince uzaklaşır
+  function mgKamUygula(c){
+    const simdi = performance.now() / 1000, dt = Math.min(0.05, simdi - (mgKam.son || simdi)); mgKam.son = simdi;
+    if (mgGiris > 0) mgGiris = Math.max(0, mgGiris - dt);
+    const hz = mgKontrol && mgGiris <= 0.15 ? MG_ZOOM : 1;
+    mgKam.z += (hz - mgKam.z) * Math.min(1, dt * 4.5);
+    if (Math.abs(mgKam.z - hz) < 0.002) mgKam.z = hz;
+    const m = muhafiz, yakin = mgKam.z > 1.01 && m;
+    const k = Math.min(1, dt * 7);
+    mgKam.x += ((yakin ? m.x : REF_W / 2) - mgKam.x) * k;
+    mgKam.y += ((yakin ? m.y - 18 : REF_H / 2) - mgKam.y) * k;
+    if (mgKam.z <= 1.0005) return;
+    const z = mgKam.z, yw = REF_W / (2 * z), yh = REF_H / (2 * z);
+    const cx = Math.min(REF_W - yw, Math.max(yw, mgKam.x)), cy = Math.min(REF_H - yh, Math.max(yh, mgKam.y));
+    c.translate(REF_W / 2, REF_H / 2); c.scale(z, z); c.translate(-cx, -cy);
   }
   // Sancak: Muhafız'ın yakınındaki kuleler daha hızlı atar
   function mgAura(k){ return (muhafiz && muhafiz.olu <= 0 && Math.hypot(k.x - muhafiz.x, k.y - muhafiz.y) < MG.aura) ? MG.auraHiz : 1; }
@@ -171,6 +231,7 @@
       if (m.olu <= 0){ m.olu = 0; m.x = MG_NOBET.x; m.y = MG_NOBET.y; m.can = mgCanSiniri(); kurulumEfekti(m.x, m.y); }
       mgDugme(); return;
     }
+    if (mgHamleBekle > 0){ mgHamleBekle -= gdt; if (mgHamleBekle <= 0){ mgHamleBekle = 0; mgHamleUygula(); } }
     if (m.darbeVur > 0){ m.darbeVur -= gdt; if (m.darbeVur <= 0){ m.darbeVur = 0; mgDarbeUygula(); } }
     let gx = m.gx, gy = m.gy, kos = m.kos;
     if (!mgKontrol || m.oto){ const k = mgOto(mgKontrol); gx = k.x; gy = k.y; kos = k.kos; }
@@ -241,12 +302,13 @@
                                           : L("Muhafız Gözü doluyor: " + Math.ceil(mgBeklemeKalan) + " sn", "Warden's Eye recharging: " + Math.ceil(mgBeklemeKalan) + " s"), 1300);
     return true;
   }
-  function mgEkranOrani(){ return olcek * (canvas.clientWidth / canvas.width || 1); }   // referans birim → ekran pikseli
+  function mgEkranOrani(){ return olcek * mgKam.z * (canvas.clientWidth / canvas.width || 1); }   // referans birim → ekran pikseli
   function mgDokunmaYaricap(){ return Math.min(50, Math.max(26, 24 / mgEkranOrani())); }
   function mgBoy(){ return Math.min(2.4, Math.max(1.5, 1.2 / mgEkranOrani())); }        // küçük ekranda kahraman büyür
   // ---- Muhafız görünüşü: Gemini tasarımı sprite atlas (160 px kareler; satır 0 bekle, 1 yürü, 2 kılıç, 3 Ağır Darbe) ----
   const MG_ATLAS_VERI = "__MG_ATLAS__", MG_PORTRE_VERI = "__MG_PORTRE__";
-  const MG_SPR = {im: new Image(), hazir: false, h: 160, ax: 80, ay: 151.5, s: 0.296};
+  const MG_SPR = {im: new Image(), hazir: false, h: 256, ax: 128, ay: 242.5, s: 0.185};
+  const MG_ARA_VERI = "__MG_ARA__", MG_HAMLE_VERI = "__MG_HAMLE__";   // ara sahne görselleri (yakin.js kullanır)
   MG_SPR.im.onload = () => { MG_SPR.hazir = true; };
   if (MG_ATLAS_VERI.indexOf("data:") === 0) MG_SPR.im.src = MG_ATLAS_VERI;
   { const p = document.getElementById("mgPortre"); if (p && MG_PORTRE_VERI.indexOf("data:") === 0) p.src = MG_PORTRE_VERI; }
@@ -333,7 +395,7 @@
     }
   }
   function mgZeminCiz(c, t){              // yerdeki izler: çatlak ve şok halkası (birimlerin altında)
-    if (mgKontrol || !mgEf.length) return;
+    if (!mgEf.length) return;
     c.save(); c.lineCap = "round"; c.lineJoin = "round";
     for (const e of mgEf){
       if (e.yas < 0) continue; const o = e.yas / e.omur;
@@ -432,6 +494,25 @@
           c.beginPath(); c.arc(px, py, r * 1.1, 0, TAM); c.fill(); c.stroke();
           c.fillStyle = "#ffffff"; c.beginPath(); c.arc(px - r * 0.35, py - r * 0.35, r * 0.35, 0, TAM); c.fill();
         }
+      } else if (e.tur === "dalga"){       // Gelgit Hamlesi: kahramandan yayılan dev dalga (köpüklü, dalgalı kenar)
+        const r = e.R * mgEc(o / 0.75), al = o < 0.7 ? 1 : 1 - (o - 0.7) / 0.3, kal = Math.min(r, 50 + 30 * (1 - o)), N = 96;
+        const kenar = (rr, faz, gen) => { const n = []; for (let i = 0; i <= N; i++){ const a = i / N * TAM, q = rr + Math.sin(a * 13 + faz) * gen + Math.sin(a * 5 - faz * 0.7) * gen * 0.6;
+          n.push([Math.cos(a) * q, Math.sin(a) * q * 0.62]); } return n; };
+        const dis = kenar(r, e.yas * 9, 6), ic = kenar(Math.max(0, r - kal), e.yas * 6 + 1, 4);
+        c.save(); c.translate(e.x, e.y);
+        const yol = (n, ters) => { const L = ters ? n.slice().reverse() : n; L.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
+        c.beginPath(); yol(dis); c.closePath(); yol(ic, true); c.closePath();
+        const gr = c.createRadialGradient(0, 0, Math.max(1, r - kal), 0, 0, r + 6);
+        gr.addColorStop(0, "rgba(120,215,235,0)"); gr.addColorStop(0.35, "rgba(70,190,225,.6)"); gr.addColorStop(0.8, "rgba(28,140,195,.92)"); gr.addColorStop(1, "rgba(14,95,138,1)");
+        c.globalAlpha = al; c.fillStyle = gr; c.fill("evenodd");
+        // köpük tepesi: kenar boyunca düzensiz, iç içe geçen beyaz kabarcıklar (çizgisiz)
+        c.fillStyle = "rgba(255,255,255,.95)";
+        for (let i = 0; i < N; i++){ const p = dis[i], q = 3 + mgRs(e.tohum + i) * 7, ic2 = 0.9 + mgRs(e.tohum + i * 3) * 0.08;
+          c.beginPath(); c.arc(p[0] * ic2, p[1] * ic2 - 2, q, 0, TAM); c.fill(); }
+        c.beginPath(); yol(dis); c.closePath(); c.lineWidth = 5; c.strokeStyle = "#ffffff"; c.stroke();
+        c.globalAlpha = al * 0.6; c.lineWidth = 2; c.setLineDash([22, 14]); c.lineDashOffset = -e.yas * 60;
+        c.beginPath(); yol(kenar(Math.max(0, r - kal * 0.5), e.yas * 5 + 2, 5)); c.closePath(); c.stroke(); c.setLineDash([]);
+        c.restore();
       } else if (e.tur === "kivilcim"){
         c.globalAlpha = (1 - o) * (0.65 + 0.35 * Math.sin(e.yas * 30 + e.tohum));
         c.fillStyle = e.tohum % 3 < 1 ? "#fff6c8" : "#ffbf2e"; c.strokeStyle = "rgba(150,90,10,.6)"; c.lineWidth = 0.7;
@@ -486,8 +567,8 @@
     c.restore();
   }
   function mgUst2B(c, t){
-    if (!mgKontrol) mgUstEfektCiz(c, t);
-    const m = muhafiz; if (!m || mgKontrol || (asama !== "oyunda" && asama !== "ara")) return;
+    mgUstEfektCiz(c, t);
+    const m = muhafiz; if (!m || (asama !== "oyunda" && asama !== "ara")) return;
     c.save();
     if (m.olu > 0){
       const x = MG_NOBET.x, y = MG_NOBET.y - 14;

@@ -3,7 +3,7 @@
 import os, numpy as np
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__))
-HUC, HEDEF = 512, 160            # kaynak hücre, oyundaki hücre (px)
+HUC, HEDEF = 512, 256            # kaynak hücre, oyundaki hücre (px) — yakın çekimde net kalsın diye 256
 
 def anahtarla(rgb):
     a = rgb.astype(np.int16); r, g, b = a[..., 0], a[..., 1], a[..., 2]
@@ -28,4 +28,13 @@ atlas.save(os.path.join(D, "muhafiz_atlas.webp"), "WEBP", quality=90, method=6)
 p = Image.open(os.path.join(D, "gemini/muhafiz_portre.jpg")).convert("RGB")
 p = p.crop((330, 120, 1730, 1520))                     # baş ve sorguç
 kucult(anahtarla(np.asarray(p)), (192, 192)).save(os.path.join(D, "muhafiz_portre.webp"), "WEBP", quality=90, method=6)
+# ara sahne portresi (Muhafız Gözü açılışı): zemin temizlenir, karakter kırpılır
+a = Image.open(os.path.join(D, "gemini/muhafiz_ara_sahne.jpg")).convert("RGB")
+ak = anahtarla(np.asarray(a)); bb = ak.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox()
+ak = ak.crop(bb); h = 640; ak = kucult(ak, (round(ak.width * h / ak.height), h))
+ak.save(os.path.join(D, "muhafiz_ara_sahne.webp"), "WEBP", quality=86, method=6)
+# Gelgit Hamlesi ana görseli (tam ekran ara sahne)
+g = Image.open(os.path.join(D, "gemini/gelgit_hamlesi.jpg")).convert("RGB").resize((1600, 900), Image.LANCZOS)
+g.save(os.path.join(D, "gelgit_hamlesi.webp"), "WEBP", quality=80, method=6)
+print("ara_sahne", ak.size, os.path.getsize(os.path.join(D, "muhafiz_ara_sahne.webp")), "hamle", os.path.getsize(os.path.join(D, "gelgit_hamlesi.webp")))
 print("atlas", os.path.getsize(os.path.join(D, "muhafiz_atlas.webp")), "portre", os.path.getsize(os.path.join(D, "muhafiz_portre.webp")))
