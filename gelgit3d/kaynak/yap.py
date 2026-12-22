@@ -1,7 +1,8 @@
 import re, sys
 import os
 KOK=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-s=open(KOK+'/gelgit/index.html',encoding='utf-8').read()
+# Taban: main'in 1.15.1 sürümü (1.16'dan sonra kaynak doğrudan gelgit/index.html'dir)
+s=open(KOK+'/gelgit3d/kaynak/taban_1.15.1.html',encoding='utf-8').read()
 sim=open(''+KOK+'/gelgit3d/kaynak/sim.js',encoding='utf-8').read()
 import base64
 def veri(ad, tur): return 'data:'+tur+';base64,'+base64.b64encode(open(KOK+'/gelgit3d/kaynak/gorsel/'+ad,'rb').read()).decode()
@@ -29,10 +30,10 @@ rep("""                  sayac: 0, secili: false, oluSayac: 0};
   }""")
 rep("    ciz(Math.min(1, birikim / ADIM));","    if (!mgKontrol) ciz(Math.min(1, birikim / ADIM));   // 3B açıkken 2B tuval çizilmez (simülasyon sürer)")
 rep("""    if (asama !== "oyunda") return;
-    if (k === " " || k === "p"){""","""    if (asama !== "oyunda") return;
+    if (k === "escape"){""","""    if (asama !== "oyunda") return;
     if (mgKontrol){ if (k === "p"){ e.preventDefault(); duraklatAyarla(!duraklatildi); } return; }   // 3B girdisi kendi dinleyicisinde
     if (k === "v"){ mgBasla(); return; }
-    if (k === " " || k === "p"){""")
+    if (k === "escape"){""")
 rep("""  window.GELGIT_TEST = {""","""  window.GELGIT_IC = {dusmanlar: () => dusmanlar, kuleler: () => kuleler, mermiler: () => mermiler, su: () => suSeviyesi,
     muhafiz: () => muhafiz, bolge: () => bolge, dalga: () => dalga, zemin: zemin3, suY: suY3, MG: MG, mendirekler: () => MENDIREKLER,
     KULE_TIPLERI: KULE_TIPLERI, mgSaldir: mgSaldir, mgDarbe: mgDarbe, mgBitir: mgBitir, mgBasla: mgBasla,
@@ -72,7 +73,7 @@ rep("""    if (kahraman && kahraman.oluSayac <= 0){
     if (kahraman && kahraman.oluSayac <= 0){
       if (mesafe(p, kahraman) < 26){""")
 rep("  function hudGuncelle(){\n","  function hudGuncelle(){\n    mgDugme();\n")
-rep('const SURUM = "1.14 · 03.12.2026";','const SURUM = "1.14 · Muhafız prototipi";')
+rep('const SURUM = "1.15.1 · 08.12.2026";','const SURUM = "1.14 · Muhafız prototipi";')
 exec(open(KOK+"/gelgit3d/kaynak/yama3.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama4.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama5.py",encoding="utf-8").read())
@@ -81,6 +82,7 @@ exec(open(KOK+"/gelgit3d/kaynak/yama7.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama8.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama9.py",encoding="utf-8").read())
 exec(open(KOK+"/gelgit3d/kaynak/yama10.py",encoding="utf-8").read())
+exec(open(KOK+"/gelgit3d/kaynak/yama11.py",encoding="utf-8").read())
 i=s.rindex('</body>')
 s=s[:i]+'<script>'+yakin+'</script>\n'+s[i:]
 open(KOK+'/gelgit3d/index.html','w',encoding='utf-8').write(s)

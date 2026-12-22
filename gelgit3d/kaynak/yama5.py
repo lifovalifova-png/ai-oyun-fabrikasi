@@ -55,13 +55,13 @@ rep("""  function kumsalIndirimi(){ return Math.min(0.75, 0.15 + 0.2 * nimet("ku
     """  function kumsalIndirimi(){ return Math.min(0.75, 0.35 + 0.2 * nimet("kumsal") + 0.05 * sv("gelgit")); }   // prototip: %15 → %35""")
 
 # --- 1d. Telefon: menü kaydırılabilir; kule kartı açıkken altındaki düğmeler gizlenir ---
-rep("  /* Kısayol rozetleri (prototip): yalnız fareli cihazlarda */", """  /* Telefon düzeni (prototip) */
+rep("  /* Kale menüsü (prototip) */", """  /* Telefon düzeni (prototip) */
   .overlay{overflow-y:auto;align-items:flex-start;}
   .overlay > .panel{margin:auto;}
   @media (max-width:600px), (max-height:500px){
     body.km-acik #dalgaBilgi, body.km-acik #mgBtn, body.km-acik #yetenekBtn, body.km-acik #ipucu{visibility:hidden;}
   }
-  /* Kısayol rozetleri (prototip): yalnız fareli cihazlarda */""")
+  /* Kale menüsü (prototip) */""")
 rep("""    m.style.left = Math.round(sol) + "px"; m.style.top = Math.round(ust) + "px";
   }""", """    m.style.left = Math.round(sol) + "px"; m.style.top = Math.round(ust) + "px";
     document.body.classList.add("km-acik");
@@ -99,9 +99,6 @@ rep("      if (!(ogr && ogr.adim < 2 && dalga === 0)) dalgaAraSayac -= dt;",
 rep("""    return Math.min(400, Math.floor(altin * 0.25 + yatirim * 0.2));""",
     """    return Math.min(600, Math.floor(altin * 0.35 + yatirim * 0.2));   // prototip: %25/400 → %35/600""")
 
-# kule düğmesi başlığı dil değişince de kısayolu korur
-rep("""    kuleButonlari.forEach((b, i) => { const ad = kuleAdi(KULE_TIPLERI[i]); b.ad.textContent = ad; b.btn.title = ad; });""",
-    """    kuleButonlari.forEach((b, i) => { const ad = kuleAdi(KULE_TIPLERI[i]); b.ad.textContent = ad; b.btn.title = ad + " (" + (i + 1) + ")"; });""")
 
 # yatay telefonda kule kartı üst çubuğun altında açılır
 rep("""    ust = Math.max(8, Math.min(H - yuk - 8, ust));""",
