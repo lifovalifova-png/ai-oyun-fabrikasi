@@ -1314,7 +1314,7 @@ function depoYaz(k, v){
   localStorage.setItem(k, v);
   try { if (window.__cgVeri) window.__cgVeri.setItem(k, v); } catch(e){}
 }
-const SURUM = "1.16 · 22.12.2026";
+const SURUM = "1.16.1 · 23.12.2026";
 const SES = (function(){
   let ac = null, ana = null, gurultu = null, kapali = false, muzikKapali = false, muzikG = null, efektG = null;
   // Ses seviyeleri (0..1): müzik dosyaları efektlerden çok yüksek kaydedildiği için müzik tabanı düşük
@@ -2374,7 +2374,7 @@ const SES = (function(){
     mgSeri = 0; mgZincir = 0; mgHamleKullanildi = false; mgHamleBekle = 0; muhafiz.tampon = muhafiz.atil = 0;
     if (!mgYuksekS){                                                         // yakın çekimde zemin net kalsın: katmanları yüksek çözünürlükte çiz
       const yeni = Math.min(3, Math.round(olcek * MG_ZOOM * 4) / 4);
-      if (yeni > S){ S = yeni; katmanlariHazirla(); }
+      if (yeni > S){ S = yeni; katmanlariHazirla(true); }
       mgYuksekS = true;
     }
     document.getElementById("uyari").classList.remove("gorunur");
@@ -3499,6 +3499,14 @@ const SES = (function(){
       const c = cv.getContext("2d"), b = T.dusmanKutu(tip), o = Math.min(60 / b.w, 60 / b.h) * 0.95;
       c.translate(30 - (b.w / 2 - b.ax) * o, 30 - (b.h / 2 - b.ay) * o); c.scale(o, o);
       try { T.dusmanCiz(c, {tip: tip, kare: 1, x: 0, y: 0, aci: 0, faz: 0}, 0); } catch(e){}
+      const dg = DUSMAN_GORSEL[tip.ad], veri = dg && window.GORSELLER && window.GORSELLER[dg.ad];
+      if (veri){                              // haritadaki korsanla aynı görsel
+        const im = new Image();
+        im.onload = () => { const k = Math.min(58 / im.width, 58 / im.height), w = im.width * k, h = im.height * k;
+          c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 60, 60); c.imageSmoothingQuality = "high"; c.drawImage(im, 30 - w / 2, 30 - h / 2, w, h);
+          if (tip.fener){ c.fillStyle = "#2b1d14"; c.fillRect(2, 38, 15, 19); c.fillStyle = "#ffe08a"; c.fillRect(4.5, 41, 10, 13); } };
+        im.src = typeof veri === "string" ? veri : veri.src;
+      }
       const sayi = document.createElement("span");
       kutu.appendChild(cv); kutu.appendChild(sayi);
       E.dalgaIcerik.appendChild(kutu);
@@ -4241,8 +4249,11 @@ const SES = (function(){
     return {cv: cv, w: s.w, h: s.h, ax: s.ax, ay: s.ay};
   }
 
+  let temelS = 0;                         // pencereye göre katman çözünürlüğü (Göz açılınca S bunun üstüne çıkar)
+  const PIKSEL_BUTCE = 2.6e6;             // büyük retina ekranda tuval en çok ~2,6 MP: gözle fark edilmez, çizim yarıya iner
   function boyutlandir(){
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const kisma = [0.6, 0.75, 1, 1][suHiz.kalite];
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(PIKSEL_BUTCE / (window.innerWidth * window.innerHeight)))) * kisma;
     canvas.width = Math.floor(window.innerWidth * dpr);
     canvas.height = Math.floor(window.innerHeight * dpr);
     const o = Math.min(canvas.width/REF_W, canvas.height/REF_H);
@@ -4250,16 +4261,18 @@ const SES = (function(){
     kaydirX = (canvas.width - REF_W*o)/2;
     kaydirY = (canvas.height - REF_H*o)/2;
     const yeniS = Math.min(2.5, Math.max(0.5, Math.round(o * 4) / 4));
-    if (yeniS !== S){ S = yeniS; katmanlariHazirla(); }
+    if (yeniS !== temelS){ temelS = S = yeniS; mgYuksekS = false; katmanlariHazirla(); }   // adres çubuğu oynayınca yeniden çizilmez
   }
   window.addEventListener("resize", boyutlandir);
 
-  function katmanlariHazirla(){
+  function katmanlariHazirla(yalnizNet){   // yalnizNet: Göz yakınlaşması; su ve ışık zaten düşük çözünürlükte, yeniden üretilmez
     spriteOnbellek.clear();
     zemin = zeminOlustur();
-    suDokusu = suDokusuOlustur();
-    kostikDesen = kostikOlustur();
-    isikKatmani = isikOlustur();
+    if (!yalnizNet){
+      suDokusu = suDokusuOlustur();
+      if (!kostikDesen) kostikDesen = kostikOlustur();
+      isikKatmani = isikOlustur();
+    }
     iskele = iskeleOlustur();
     if (GORSEL.kale){                         // görsel: kapı (görselde ~%57, %93) kale noktasının biraz altında
       const im = GORSEL.kale, w = 196, h = w * im.height / im.width, kx = 0.57 * w, ky = 0.93 * h - 30;
@@ -4629,20 +4642,35 @@ const SES = (function(){
     c.quadraticCurveTo(x + b * 0.6, y + k * 0.4, x + b, y + 1); c.quadraticCurveTo(x + b * 0.5, y + k * 1.3, x + b * 0.1, y + k * 0.35);
     c.quadraticCurveTo(x - b * 0.4, y - k * 0.6, x - b, y + 2); c.fill();
   }
-  // Yavaş cihazda su kendini sadeleştirir: kare süresi ortalaması 27 ms'yi 2 sn aşarsa bir kademe iner (geri çıkmaz).
-  const suHiz = {kalite: 2, son: 0, ort: 16, yavas: 0};
+  /* Yavaş cihazda görüntü kendini sadeleştirir: ortalama kare 22 ms'yi 1,5 sn aşarsa bir kademe iner.
+     3 tam · 2 tek su katmanı · 1 çözünürlük %75 · 0 çözünürlük %60, su ışığı kapalı.
+     İki kademe inince süre düzelmiyorsa sebep çizim değildir (pil tasarrufunda 30 kare sınırı gibi): tam kaliteye döner, kilitlenir. */
+  const suHiz = {kalite: 3, son: 0, ort: 16, yavas: 0, ilk: 0, kilit: false};
+  function kaliteAyarla(k){ const once = suHiz.kalite; suHiz.kalite = k; suHiz.yavas = 0; if (Math.min(once, k) < 2) boyutlandir(); }
   function suKaliteOlc(){
     const n = performance.now(), d = n - suHiz.son; suHiz.son = n;
     if (d < 4 || d > 200 || kareKilidi) return;
     suHiz.ort += (d - suHiz.ort) * 0.05;
-    suHiz.yavas = suHiz.ort > 27 ? suHiz.yavas + d : 0;
-    if (suHiz.yavas > 2000 && suHiz.kalite > 0){ suHiz.kalite--; suHiz.yavas = 0; suHiz.ort = 20; }
+    if (suHiz.kilit || asama === "menu") return;
+    suHiz.yavas = suHiz.ort > 22 ? suHiz.yavas + d : 0;
+    if (suHiz.yavas < 1500) return;
+    if (suHiz.kalite === 3) suHiz.ilk = suHiz.ort;
+    if (suHiz.kalite <= 1 && suHiz.ort > suHiz.ilk * 0.92){ suHiz.kilit = true; kaliteAyarla(3); }
+    else if (suHiz.kalite > 0) kaliteAyarla(suHiz.kalite - 1);
+    else suHiz.kilit = true;
+  }
+  // Adrese ?fps eklenince köşede kare hızı görünür (telefonda ölçüm için)
+  if (/[?&]fps\b/.test(location.search)){
+    const k = document.createElement("div"); k.style.cssText = "position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:99;background:#000c;color:#7dff9a;font:700 13px monospace;padding:3px 8px;border-radius:6px;pointer-events:none";
+    document.body.appendChild(k); let n = 0, t0 = performance.now(), son = t0, uzun = 0;
+    const say = t => { n++; uzun = Math.max(uzun, t - son); son = t; if (t - t0 > 1000){ k.textContent = Math.round(n * 1000 / (t - t0)) + " fps · " + Math.round(uzun) + " ms · K" + suHiz.kalite + (suHiz.kilit ? "*" : "") + " · " + canvas.width + "x" + canvas.height; n = 0; uzun = 0; t0 = t; } requestAnimationFrame(say); };
+    requestAnimationFrame(say);
   }
   function suYuzeyiCiz(c, t, salinim){
     suKaliteOlc();
     const firt = harita.tema === "firtina" ? 1.7 : 1;
     if (suHiz.kalite > 0) kostikSer(c, 0.74, (t * 7) % 284 - 284, (t * 3) % 148, 0.5);
-    if (suHiz.kalite > 1) kostikSer(c, 1.18, -((t * 5) % 453), (t * 2.2) % 236 - 40, 0.34);
+    if (suHiz.kalite > 2) kostikSer(c, 1.18, -((t * 5) % 453), (t * 2.2) % 236 - 40, 0.34);
     // derinlik: açıkta ışık ağı koyuya gömülür
     if (!suDesen.g){ const g = suDesen.g = c.createLinearGradient(0, 0, 0, 1); g.addColorStop(0, "rgba(16,74,112,0)"); g.addColorStop(0.45, "rgba(15,70,108,.42)"); g.addColorStop(1, "rgba(9,42,74,.78)"); }
     const y0 = suCizgisiY(REF_W / 2) + 10, h = Math.max(60, REF_H - y0);
@@ -6120,7 +6148,7 @@ const SES = (function(){
   requestAnimationFrame(dongu);
 
   // Robot test ve teşhis kancaları (M1 ile aynı + sahneDoldur)
-  window.GELGIT_IC = {mgHamle: mgHamle, hamleHazir: mgHamleHazir, hamleKullanildi: () => mgHamleKullanildi, seri: () => mgSeri, zincir: () => mgZincir,
+  window.GELGIT_IC = {hiz: () => suHiz, S: () => S, kaliteAyarla: kaliteAyarla, mgHamle: mgHamle, hamleHazir: mgHamleHazir, hamleKullanildi: () => mgHamleKullanildi, seri: () => mgSeri, zincir: () => mgZincir,
     kam: () => mgKam, giris: () => mgGiris, gorsel: () => ({ara: MG_ARA_VERI, hamle: MG_HAMLE_VERI}), portre: () => MG_PORTRE_VERI, tema: () => temaAdi(), dusmanlar: () => dusmanlar, kuleler: () => kuleler, mermiler: () => mermiler, su: () => suSeviyesi,
     muhafiz: () => muhafiz, bolge: () => bolge, dalga: () => dalga, zemin: zemin3, suY: suY3, MG: MG, mendirekler: () => MENDIREKLER,
     KULE_TIPLERI: KULE_TIPLERI, mgSaldir: mgSaldir, mgDarbe: mgDarbe, mgBitir: mgBitir, mgBasla: mgBasla,
