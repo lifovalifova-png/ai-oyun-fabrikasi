@@ -1,0 +1,10 @@
+<script>// Prototip: bükmeyi açıp kapatan karşılaştırma düğmesi (canlıya taşınmaz)
+(function(){
+const b = document.createElement("button"), L = (tr, en) => (typeof DIL !== "undefined" && DIL === "en" ? en : tr);
+b.id = "warpDugme"; b.type = "button";
+b.style.cssText = "position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:60;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid rgba(243,236,223,.35);background:rgba(14,39,54,.88);color:#f3ecdf;font:600 13px/1.25 Inter,system-ui,sans-serif;text-align:center;cursor:pointer";
+const yaz = () => { const a = GELGIT_TEST.warp(); b.setAttribute("aria-pressed", a); b.innerHTML = L("Bükme", "Warping") + "<br><b style='color:" + (a ? "#7fd6c8" : "#f2c14e") + "'>" + (a ? L("Açık", "On") : L("Kapalı", "Off")) + "</b>"; };
+b.addEventListener("click", e => { e.stopPropagation(); GELGIT_TEST.warp(!GELGIT_TEST.warp()); yaz(); b.blur(); });
+document.body.appendChild(b); yaz(); setInterval(yaz, 1000);
+})();
+</script>

@@ -1314,7 +1314,7 @@ function depoYaz(k, v){
   localStorage.setItem(k, v);
   try { if (window.__cgVeri) window.__cgVeri.setItem(k, v); } catch(e){}
 }
-const SURUM = "1.16 · 22.12.2026";
+const SURUM = "1.17-p1 · 31.12.2026";
 const SES = (function(){
   let ac = null, ana = null, gurultu = null, kapali = false, muzikKapali = false, muzikG = null, efektG = null;
   // Ses seviyeleri (0..1): müzik dosyaları efektlerden çok yüksek kaydedildiği için müzik tabanı düşük
@@ -2374,7 +2374,7 @@ const SES = (function(){
     mgSeri = 0; mgZincir = 0; mgHamleKullanildi = false; mgHamleBekle = 0; muhafiz.tampon = muhafiz.atil = 0;
     if (!mgYuksekS){                                                         // yakın çekimde zemin net kalsın: katmanları yüksek çözünürlükte çiz
       const yeni = Math.min(3, Math.round(olcek * MG_ZOOM * 4) / 4);
-      if (yeni > S){ S = yeni; katmanlariHazirla(); }
+      if (yeni > S){ S = yeni; katmanlariHazirla(true); }
       mgYuksekS = true;
     }
     document.getElementById("uyari").classList.remove("gorunur");
@@ -3499,6 +3499,14 @@ const SES = (function(){
       const c = cv.getContext("2d"), b = T.dusmanKutu(tip), o = Math.min(60 / b.w, 60 / b.h) * 0.95;
       c.translate(30 - (b.w / 2 - b.ax) * o, 30 - (b.h / 2 - b.ay) * o); c.scale(o, o);
       try { T.dusmanCiz(c, {tip: tip, kare: 1, x: 0, y: 0, aci: 0, faz: 0}, 0); } catch(e){}
+      const dg = DUSMAN_GORSEL[tip.ad], veri = dg && window.GORSELLER && window.GORSELLER[dg.ad];
+      if (veri){                              // haritadaki korsanla aynı görsel
+        const im = new Image();
+        im.onload = () => { const k = Math.min(58 / im.width, 58 / im.height), w = im.width * k, h = im.height * k;
+          c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 60, 60); c.imageSmoothingQuality = "high"; c.drawImage(im, 30 - w / 2, 30 - h / 2, w, h);
+          if (tip.fener){ c.fillStyle = "#2b1d14"; c.fillRect(2, 38, 15, 19); c.fillStyle = "#ffe08a"; c.fillRect(4.5, 41, 10, 13); } };
+        im.src = typeof veri === "string" ? veri : veri.src;
+      }
       const sayi = document.createElement("span");
       kutu.appendChild(cv); kutu.appendChild(sayi);
       E.dalgaIcerik.appendChild(kutu);
@@ -4241,8 +4249,11 @@ const SES = (function(){
     return {cv: cv, w: s.w, h: s.h, ax: s.ax, ay: s.ay};
   }
 
+  let temelS = 0;                         // pencereye göre katman çözünürlüğü (Göz açılınca S bunun üstüne çıkar)
+  const PIKSEL_BUTCE = 2.6e6;             // büyük retina ekranda tuval en çok ~2,6 MP: gözle fark edilmez, çizim yarıya iner
   function boyutlandir(){
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const kisma = [0.6, 0.75, 1, 1][suHiz.kalite];
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(PIKSEL_BUTCE / (window.innerWidth * window.innerHeight)))) * kisma;
     canvas.width = Math.floor(window.innerWidth * dpr);
     canvas.height = Math.floor(window.innerHeight * dpr);
     const o = Math.min(canvas.width/REF_W, canvas.height/REF_H);
@@ -4250,16 +4261,20 @@ const SES = (function(){
     kaydirX = (canvas.width - REF_W*o)/2;
     kaydirY = (canvas.height - REF_H*o)/2;
     const yeniS = Math.min(2.5, Math.max(0.5, Math.round(o * 4) / 4));
-    if (yeniS !== S){ S = yeniS; katmanlariHazirla(); }
+    if (yeniS !== temelS){ temelS = S = yeniS; mgYuksekS = false; katmanlariHazirla(); }   // adres çubuğu oynayınca yeniden çizilmez
   }
   window.addEventListener("resize", boyutlandir);
 
-  function katmanlariHazirla(){
+  function katmanlariHazirla(yalnizNet){   // yalnizNet: Göz yakınlaşması; su ve ışık zaten düşük çözünürlükte, yeniden üretilmez
     spriteOnbellek.clear();
     zemin = zeminOlustur();
-    suDokusu = suDokusuOlustur();
-    kostikDesen = kostikOlustur();
-    isikKatmani = isikOlustur();
+    if (!yalnizNet){
+      suDokusu = suDokusuOlustur();
+      if (!kostikDesen) kostikDesen = kostikOlustur();
+      if (WARP.acik) WARP.kostik = kostikDesen; else WARP.eskiKostik = kostikDesen;
+      if (WARP.acik && !WARP.dantel) WARP.dantel = dantelOlustur();
+      isikKatmani = isikOlustur();
+    }
     iskele = iskeleOlustur();
     if (GORSEL.kale){                         // görsel: kapı (görselde ~%57, %93) kale noktasının biraz altında
       const im = GORSEL.kale, w = 196, h = w * im.height / im.width, kx = 0.57 * w, ky = 0.93 * h - 30;
@@ -4275,14 +4290,108 @@ const SES = (function(){
       kaideSprite = spriteYap(w + 4, h + 4, w / 2 + 2, h * 0.29 + 2, (c)=>{ c.drawImage(im, -w / 2, -h * 0.29, w, h); });
       kaideSprite.gorsel = true;
     } else kaideSprite = spriteYap(78, 52, 34, 14, mendirekCizStatik);
-    bulut = bulutOlustur();
+    bulut = WARP.acik ? warpBulut() : bulutOlustur();
     if (kuleButonlari.length) kuleIkonlariCiz();
   }
+
+  /* ============================================================
+     DOMAIN WARPING (prototip 1.17-p1)
+     Desen okunmadan önce koordinat gürültüyle bükülür: f(p + A·g(p)).
+     Alanlar bir kez pişirilir; her karede yalnız kıyı çizgisi (1 boyut) hesaplanır.
+     ============================================================ */
+  const WARP = {acik: !/[?&]warp=0\b/.test(location.search), alan: null, kostik: null, dantel: null};
+  const wTab = (() => { const r = SANAT.rng(2027), t = new Float32Array(65536); for (let i = 0; i < 65536; i++) t[i] = r(); return t; })();
+  function wn(x, y, p){                    // değer gürültüsü 0..1; p tam sayı dönem (döşenebilirlik)
+    const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi;
+    u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+    const x0 = ((xi % p) + p) % p, y0 = ((yi % p) + p) % p, x1 = (x0 + 1) % p, y1 = (y0 + 1) % p, s = p * 97 & 255;
+    const a = wTab[((y0 + s & 255) << 8) | x0], b = wTab[((y0 + s & 255) << 8) | x1], c = wTab[((y1 + s & 255) << 8) | x0], d = wTab[((y1 + s & 255) << 8) | x1];
+    return a + (b - a) * u + (c - a + (a - b - c + d) * u) * v;
+  }
+  function wfbm(x, y, p, n){ let t = 0, a = 0.5, s = 0; for (let i = 0; i < n; i++){ t += a * wn(x, y, p); s += a; a *= 0.5; x *= 2; y *= 2; p *= 2; } return t / s; }
+  const wYum = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  function wRampa(d, v, i, o){             // d: [[eşik, r, g, b, a], …]
+    let k = 1; while (k < d.length - 1 && v > d[k][0]) k++;
+    const a = d[k - 1], b = d[k], u = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0])));
+    for (let j = 0; j < 4; j++) o[i + j] = a[j + 1] + (b[j + 1] - a[j + 1]) * u;
+  }
+  // Yol, taş ve tekerlek izleri aynı bükme alanından geçer; kenarlar cetvelle çizilmiş durmaz
+  function bukX(x, y){ return WARP.acik ? x + (wfbm(x / 58 + 11, y / 58 + 3, 64, 2) - 0.5) * 11 : x; }
+  function bukY(x, y){ return WARP.acik ? y + (wfbm(x / 58 + 37, y / 58 + 29, 64, 2) - 0.5) * 11 : y; }
+  // Canlı kıyı: koordinatı da zamanla bükülen tek boyutlu gürültü. En çok ±7 px; oyun kuralı suCizgisiY'de kalır
+  function kiyiBuk(x, t){
+    if (!WARP.acik) return 0;
+    const q = wn(x / 170 + 5, t * 0.10, 64) - 0.5;
+    return (wn(x / 74 + q * 2.6 + 9, t * 0.16 + q, 64) - 0.5) * 11 + (wn(x / 26 + q * 4, t * 0.3 + 7, 64) - 0.5) * 3;
+  }
+  const W_CIMEN = [[0.22, 98, 120, 56, 235], [0.40, 126, 146, 68, 225], [0.52, 151, 166, 82, 215], [0.64, 180, 189, 100, 225], [0.80, 206, 203, 122, 235]];
+  const W_KUM = [[-20, 248, 233, 197, 235], [50, 238, 216, 166, 235], [120, 226, 198, 146, 235], [185, 200, 168, 118, 240], [235, 164, 136, 94, 245], [420, 118, 102, 72, 250]];
+  const W_SU = [[-200, 126, 220, 206, 96], [-55, 100, 208, 196, 125], [-8, 66, 180, 186, 178], [30, 38, 142, 170, 214], [95, 24, 98, 140, 236], [235, 13, 56, 92, 248]];
+  function warpAlanlari(){
+    if (WARP.alan) return WARP.alan;
+    const N = 640, M = 360, k = REF_W / N, yeni = () => { const cv = document.createElement("canvas"); cv.width = N; cv.height = M; const c = cv.getContext("2d"); return {cv: cv, c: c, im: c.createImageData(N, M)}; };
+    const ci = yeni(), ku = yeni(), su = yeni(), A = ci.im.data, B = ku.im.data, C = su.im.data;
+    for (let j = 0, i = 0; j < M; j++) for (let n = 0; n < N; n++, i += 4){
+      const x = n * k, y = j * k, u = x / 190, v = y / 112;            // yatık bakış: dikeyde basık
+      const qx = wfbm(u, v, 64, 2) - 0.5, qy = wfbm(u + 21.3, v + 8.7, 64, 2) - 0.5;
+      const f = wfbm(u + qx * 3.4 + 4, v + qy * 3.4 + 2, 64, 4);       // f(p + A·g(p))
+      const ust = alcakUstY(x), alt = alcakAltY(x);
+      if (y < ust + 16){
+        const g = f + (qx + qy) * 0.18, dm = Math.abs(((g * 9) % 1) - 0.5) * 2;    // ince fırça izi: aynı alanın eş yükselti çizgileri
+        wRampa(W_CIMEN, g + (y / ust - 0.5) * 0.04, i, A);
+        const iz = wYum(0.86, 1, dm) * 9; A[i] += iz; A[i + 1] += iz; A[i + 2] += iz * 0.5;
+      }
+      if (y > ust - 16){
+        const s = y - ust, b = s + (f - 0.5) * 118;
+        wRampa(W_KUM, b, i, B);
+        const h = (((s + (f - 0.5) * 64 + qx * 26) / 15) % 1 + 1) % 1, g = (0.25 + 0.75 * wYum(0.3, 0.75, wn(u * 1.3 + 3, v * 1.3 + qx * 3, 64))) * wYum(4, 40, s);   // suyun bıraktığı kıvrımlı izler
+        const isik = (wYum(0.0, 0.16, h) * (1 - wYum(0.16, 0.42, h)) * 13 - wYum(0.5, 0.72, h) * (1 - wYum(0.72, 0.95, h)) * 12) * g;
+        B[i] += isik; B[i + 1] += isik; B[i + 2] += isik * 0.8;
+        const d = y - alt, dd = d + (f - 0.5) * (d > 0 ? 190 : 110) + qy * 40;
+        wRampa(W_SU, dd, i, C);
+        const e = Math.abs((((dd + 400) / 46) % 1) - 0.5) * 2, p = wYum(0.8, 1, e) * 12 * (1 - wYum(110, 200, d)); C[i] += p * 0.5; C[i + 1] += p; C[i + 2] += p;
+      }
+    }
+    for (const o of [ci, ku, su]) o.c.putImageData(o.im, 0, 0);
+    return WARP.alan = {cimen: ci.cv, kum: ku.cv, su: su.cv};
+  }
+  // Döşenebilir köpük danteli: bükülmüş gürültünün sıfır geçişleri ince, dallanan iplikler verir
+  function dantelOlustur(){
+    const N = 384, cv = document.createElement("canvas"); cv.width = cv.height = N;
+    const c = cv.getContext("2d"), im = c.createImageData(N, N), v = im.data;
+    for (let y = 0, o = 0; y < N; y++) for (let x = 0; x < N; x++, o += 4){
+      const u = x / N * 4, w = y / N * 4, qx = wfbm(u, w, 4, 2) - 0.5, qy = wfbm(u + 1.7, w + 2.3, 4, 2) - 0.5;
+      const f = wfbm(u + qx * 2.6, w + qy * 2.6, 4, 3), g = wfbm(u + qy * 2, w + 1.1, 4, 2);
+      const q = Math.pow(1 - wYum(0, 0.034, Math.abs(f - 0.5)), 1.5) * wYum(0.42, 0.66, g);
+      v[o] = 232; v[o + 1] = 255; v[o + 2] = 250; v[o + 3] = q * 215;
+    }
+    c.putImageData(im, 0, 0); return cv;
+  }
+  function warpBulut(){
+    return spriteYap(520, 250, 260, 125, (c)=>{
+      const N = 260, M = 125, cv = document.createElement("canvas"); cv.width = N; cv.height = M; const k = cv.getContext("2d"), im = k.createImageData(N, M), v = im.data;
+      for (let y = 0, o = 0; y < M; y++) for (let x = 0; x < N; x++, o += 4){
+        const u = x / 46, w = y / 30, qx = wfbm(u + 2, w, 64, 2) - 0.5, qy = wfbm(u, w + 9, 64, 2) - 0.5, f = wfbm(u + qx * 3, w + qy * 3, 64, 4);
+        const r = Math.hypot((x / N - 0.5) * 2, (y / M - 0.5) * 2);
+        v[o] = 20; v[o + 1] = 30; v[o + 2] = 45; v[o + 3] = 200 * wYum(0.0, 0.28, f + 0.32 - r * 0.78) * (1 - wYum(0.86, 1, r));
+      }
+      k.putImageData(im, 0, 0); c.drawImage(cv, -260, -125, 520, 250);
+    });
+  }
+  function warpDegistir(v){ WARP.acik = v; kostikDesen = WARP.acik ? WARP.kostik : WARP.eskiKostik; suDesen.d = suDesen.e = null; katmanlariHazirla(); return v; }
 
   /* ---------- Zemin (bir kez) ---------- */
   function yolYolu(c, n){
     c.beginPath(); c.moveTo(n[0].x, n[0].y);
     for (let i = 1; i < n.length; i++) c.lineTo(n[i].x, n[i].y);
+  }
+  function bukYol(c, n, kay){                 // bükülmüş yol: parçalar 6 px'te bir örneklenir; kay: merkezden yana kayma
+    if (!WARP.acik && !kay) return yolYolu(c, n);
+    c.beginPath();
+    for (let i = 0; i < n.length - 1; i++){
+      const a = n[i], b = n[i + 1], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ox = -dy / L * (kay || 0), oy = dx / L * (kay || 0);
+      for (let d = 0; d <= L; d += 6){ const x = a.x + dx * d / L + ox, y = a.y + dy * d / L + oy; if (i || d) c.lineTo(bukX(x, y), bukY(x, y)); else c.moveTo(bukX(x, y), bukY(x, y)); }
+    }
   }
   function tas(c, x, y, rx, ry, renk){
     c.fillStyle = "rgba(42,28,23,.22)";
@@ -4305,6 +4414,7 @@ const SES = (function(){
     g.addColorStop(0.46, "#d6b882"); g.addColorStop(0.55, "#b99a69"); g.addColorStop(1, "#86724f");
     c.fillStyle = g; c.fillRect(0, -40, W, H + 80);
     c.restore();
+    if (WARP.acik) c.drawImage(warpAlanlari().kum, 0, 0, W, H);
     // kum taneleri
     for (let i = 0; i < 1600; i++){
       const x = r() * W, y = 280 + r() * (H - 280);
@@ -4313,7 +4423,7 @@ const SES = (function(){
     }
     // kum dalgacıkları (alçak kuşak)
     c.lineCap = "round";
-    for (let i = 0; i < 110; i++){
+    for (let i = 0; i < (WARP.acik ? 0 : 110); i++){
       const x0 = r() * W, y0 = alcakUstY(x0) + 14 + r() * (alcakAltY(x0) - alcakUstY(x0) + 70);
       const boy = 50 + r() * 110;
       for (let kat = 0; kat < 2; kat++){
@@ -4355,7 +4465,7 @@ const SES = (function(){
 
     // 2) Çimen (yüksek kuşak) — kıyı çizgisine hafif doğal pürüz
     const kiyi = [];
-    for (let x = W; x >= -8; x -= 8) kiyi.push([x, alcakUstY(x) + Math.sin(x * 0.13) * 1.6 + (r() - 0.5) * 2.2]);
+    for (let x = W; x >= -8; x -= 8) kiyi.push([x, alcakUstY(x) + (WARP.acik ? kiyiBuk(x + 700, 40) * 1.5 + (r() - 0.5) * 1.6 : Math.sin(x * 0.13) * 1.6 + (r() - 0.5) * 2.2)]);
     function kiyiYolu(){ c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); for (const p of kiyi) c.lineTo(p[0], p[1]); c.closePath(); }
     // kıyı dudağının gölgesi ve açık kum şeridi
     c.save(); c.translate(3, 5); kiyiYolu(); c.fillStyle = "rgba(110,85,50,.28)"; c.fill(); c.restore();
@@ -4364,11 +4474,12 @@ const SES = (function(){
     g.addColorStop(0, "#a8b35d"); g.addColorStop(1, SR.cimen[1]);
     c.fillStyle = g; c.fill();
     c.save(); kiyiYolu(); c.clip();
-    for (let i = 0; i < 280; i++){
+    if (WARP.acik) c.drawImage(warpAlanlari().cimen, 0, 0, W, H);
+    for (let i = 0; i < (WARP.acik ? 0 : 280); i++){
       const x = r() * W, y = r() * alcakUstY(x), rx = 12 + r() * 40;
       if (r() < 0.5) yumusakLeke(c, x, y, rx * 1.9, rx * 1.05, "222,226,138", 0.24); else yumusakLeke(c, x, y, rx * 1.9, rx * 1.05, "74,98,42", 0.24);
     }
-    for (let i = 0; i < 22; i++){
+    for (let i = 0; i < (WARP.acik ? 0 : 22); i++){
       const x = r() * W, y = r() * alcakUstY(x);
       c.fillStyle = "rgba(200,165,110,.2)";
       c.beginPath(); c.ellipse(x, y, 18 + r()*20, 8 + r()*8, 0, 0, TAM); c.fill();
@@ -4425,8 +4536,8 @@ const SES = (function(){
     // 4) Kara yolu: sıkışmış toprak, tekerlek izleri, kenar taşları
     const n = KARA_UZUN.noktalar;
     c.lineCap = "round"; c.lineJoin = "round";
-    c.save(); c.translate(3, 4); yolYolu(c, n); c.strokeStyle = "rgba(42,28,23,.2)"; c.lineWidth = 50; c.stroke(); c.restore();
-    yolYolu(c, n);
+    c.save(); c.translate(3, 4); bukYol(c, n); c.strokeStyle = "rgba(42,28,23,.2)"; c.lineWidth = 50; c.stroke(); c.restore();
+    bukYol(c, n);
     c.strokeStyle = SR.toprak[2]; c.lineWidth = 46; c.stroke();
     c.strokeStyle = SR.toprak[1]; c.lineWidth = 40; c.stroke();
     c.strokeStyle = "rgba(236,208,155,.45)"; c.lineWidth = 22; c.stroke();
@@ -4436,7 +4547,7 @@ const SES = (function(){
       const nx = -dy / L, ny = dx / L;
       c.setLineDash([16, 7]); c.strokeStyle = "rgba(110,80,48,.35)"; c.lineWidth = 2;
       for (const o of [-8, 8]){
-        c.beginPath(); c.moveTo(a.x + nx*o, a.y + ny*o); c.lineTo(b.x + nx*o, b.y + ny*o); c.stroke();
+        bukYol(c, [a, b], o); c.stroke();
       }
       c.setLineDash([]);
       for (let d = 0; d < L; d += 8 + r() * 6){
@@ -4444,7 +4555,7 @@ const SES = (function(){
           const o = yan * (20.5 + r() * 2.5);
           const px = a.x + dx * d / L + nx * o, py = a.y + dy * d / L + ny * o;
           if (px < -10) continue;
-          tas(c, px, py, 2.2 + r() * 1.8, 1.7 + r() * 1.2, r() < 0.5 ? SR.kaya[0] : SR.kaya[1]);
+          tas(c, bukX(px, py), bukY(px, py), 2.2 + r() * 1.8, 1.7 + r() * 1.2, r() < 0.5 ? SR.kaya[0] : SR.kaya[1]);
         }
       }
     }
@@ -4461,7 +4572,7 @@ const SES = (function(){
       for (let d = 0; d < L; d += 7.5){
         for (let o = -15; o <= 15; o += 7.5){
           const oo = o + (r() - 0.5) * 2.5, dd = d + (r() - 0.5) * 2.5;
-          const px = a.x + dx * dd / L + nx * oo, py = a.y + dy * dd / L + ny * oo;
+          const p0 = a.x + dx * dd / L + nx * oo, p1 = a.y + dy * dd / L + ny * oo, px = bukX(p0, p1), py = bukY(p0, p1);
           c.fillStyle = r() < 0.5 ? "#c4b69c" : "#a99b83";
           c.beginPath(); c.ellipse(px, py, 3.4, 2.7, 0, 0, TAM); c.fill();
           c.strokeStyle = "rgba(60,48,36,.35)"; c.lineWidth = 0.8; c.stroke();
@@ -4564,6 +4675,7 @@ const SES = (function(){
 
   /* ---------- Deniz dokusu (bir kez): derinliğe göre renk ve saydamlık ---------- */
   function suDokusuOlustur(){
+    if (WARP.acik) return {cv: warpAlanlari().su};
     const eskiS = S; S = Math.min(S, 1);                 // yumuşak geçiş: düşük çözünürlük yeter, bellek düşer
     const {cv, c} = tuvalYap(REF_W, REF_H); S = eskiS;
     c.save(); c.transform(1, 24/1280, 0, 1, 0, 0);
@@ -4592,7 +4704,8 @@ const SES = (function(){
     const c = cv.getContext("2d"), im = c.createImageData(N, N), v = im.data, W = TAM / N;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
       // hafif bükülme: hücre kenarları düz çizgi yerine kıvrımlı olur
-      const px = x + Math.sin(y * W * 3 + 1) * 7 + Math.sin((x + y) * W * 2) * 5, py = y + Math.sin(x * W * 3) * 7 + Math.cos((x - y) * W * 2) * 5;
+      const u = x / N * 6, w = y / N * 6;
+      const px = WARP.acik ? x + (wfbm(u, w, 6, 2) - 0.5) * 62 : x + Math.sin(y * W * 3 + 1) * 7 + Math.sin((x + y) * W * 2) * 5, py = WARP.acik ? y + (wfbm(u + 2.6, w + 3.4, 6, 2) - 0.5) * 62 : y + Math.sin(x * W * 3) * 7 + Math.cos((x - y) * W * 2) * 5;
       const gx = Math.floor(px / H), gy = Math.floor(py / H); let a = 1e9, b = 1e9;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++){
         const k = ((gy + j + G) % G) * G + (gx + i + G) % G, dx = (gx + i + nx[k]) * H - px, dy = (gy + j + ny[k]) * H - py, d = dx * dx + dy * dy;
@@ -4607,10 +4720,10 @@ const SES = (function(){
     return cv;
   }
   const suDesen = {};
-  function kostikSer(c, olcek, dx, dy, a){          // yatık bakış: dikeyde basık
-    const d = suDesen.d || (suDesen.d = ctx.createPattern(kostikDesen, "repeat"));
+  function kostikSer(c, olcek, dx, dy, a, dantel){          // yatık bakış: dikeyde basık
+    const d = dantel ? suDesen.e || (suDesen.e = ctx.createPattern(WARP.dantel, "repeat")) : suDesen.d || (suDesen.d = ctx.createPattern(kostikDesen, "repeat"));
     c.save(); c.globalAlpha = a; c.translate(dx, dy); c.scale(olcek, olcek * 0.52); c.fillStyle = d;
-    const ust = Math.min(suCizgisiY(0), suCizgisiY(REF_W / 2), suCizgisiY(REF_W)) - 10;
+    const ust = Math.min(suCizgisiY(0), suCizgisiY(REF_W / 2), suCizgisiY(REF_W)) - 20;
     c.fillRect(-dx / olcek, (ust - dy) / (olcek * 0.52), REF_W / olcek, (REF_H - ust) / (olcek * 0.52)); c.restore();
   }
   let yumusakTop = null;
@@ -4629,20 +4742,35 @@ const SES = (function(){
     c.quadraticCurveTo(x + b * 0.6, y + k * 0.4, x + b, y + 1); c.quadraticCurveTo(x + b * 0.5, y + k * 1.3, x + b * 0.1, y + k * 0.35);
     c.quadraticCurveTo(x - b * 0.4, y - k * 0.6, x - b, y + 2); c.fill();
   }
-  // Yavaş cihazda su kendini sadeleştirir: kare süresi ortalaması 27 ms'yi 2 sn aşarsa bir kademe iner (geri çıkmaz).
-  const suHiz = {kalite: 2, son: 0, ort: 16, yavas: 0};
+  /* Yavaş cihazda görüntü kendini sadeleştirir: ortalama kare 22 ms'yi 1,5 sn aşarsa bir kademe iner.
+     3 tam · 2 tek su katmanı · 1 çözünürlük %75 · 0 çözünürlük %60, su ışığı kapalı.
+     İki kademe inince süre düzelmiyorsa sebep çizim değildir (pil tasarrufunda 30 kare sınırı gibi): tam kaliteye döner, kilitlenir. */
+  const suHiz = {kalite: 3, son: 0, ort: 16, yavas: 0, ilk: 0, kilit: false};
+  function kaliteAyarla(k){ const once = suHiz.kalite; suHiz.kalite = k; suHiz.yavas = 0; if (Math.min(once, k) < 2) boyutlandir(); }
   function suKaliteOlc(){
     const n = performance.now(), d = n - suHiz.son; suHiz.son = n;
     if (d < 4 || d > 200 || kareKilidi) return;
     suHiz.ort += (d - suHiz.ort) * 0.05;
-    suHiz.yavas = suHiz.ort > 27 ? suHiz.yavas + d : 0;
-    if (suHiz.yavas > 2000 && suHiz.kalite > 0){ suHiz.kalite--; suHiz.yavas = 0; suHiz.ort = 20; }
+    if (suHiz.kilit || asama === "menu") return;
+    suHiz.yavas = suHiz.ort > 22 ? suHiz.yavas + d : 0;
+    if (suHiz.yavas < 1500) return;
+    if (suHiz.kalite === 3) suHiz.ilk = suHiz.ort;
+    if (suHiz.kalite <= 1 && suHiz.ort > suHiz.ilk * 0.92){ suHiz.kilit = true; kaliteAyarla(3); }
+    else if (suHiz.kalite > 0) kaliteAyarla(suHiz.kalite - 1);
+    else suHiz.kilit = true;
+  }
+  // Adrese ?fps eklenince köşede kare hızı görünür (telefonda ölçüm için)
+  if (/[?&]fps\b/.test(location.search)){
+    const k = document.createElement("div"); k.style.cssText = "position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:99;background:#000c;color:#7dff9a;font:700 13px monospace;padding:3px 8px;border-radius:6px;pointer-events:none";
+    document.body.appendChild(k); let n = 0, t0 = performance.now(), son = t0, uzun = 0;
+    const say = t => { n++; uzun = Math.max(uzun, t - son); son = t; if (t - t0 > 1000){ k.textContent = Math.round(n * 1000 / (t - t0)) + " fps · " + Math.round(uzun) + " ms · K" + suHiz.kalite + (suHiz.kilit ? "*" : "") + " · " + canvas.width + "x" + canvas.height; n = 0; uzun = 0; t0 = t; } requestAnimationFrame(say); };
+    requestAnimationFrame(say);
   }
   function suYuzeyiCiz(c, t, salinim){
     suKaliteOlc();
     const firt = harita.tema === "firtina" ? 1.7 : 1;
     if (suHiz.kalite > 0) kostikSer(c, 0.74, (t * 7) % 284 - 284, (t * 3) % 148, 0.5);
-    if (suHiz.kalite > 1) kostikSer(c, 1.18, -((t * 5) % 453), (t * 2.2) % 236 - 40, 0.34);
+    if (suHiz.kalite > 2){ if (WARP.acik) kostikSer(c, 1.05, -((t * 6) % 403.2), (t * 2.2) % 209.664 - 40, 0.48, true); else kostikSer(c, 1.18, -((t * 5) % 453), (t * 2.2) % 236 - 40, 0.34); }
     // derinlik: açıkta ışık ağı koyuya gömülür
     if (!suDesen.g){ const g = suDesen.g = c.createLinearGradient(0, 0, 0, 1); g.addColorStop(0, "rgba(16,74,112,0)"); g.addColorStop(0.45, "rgba(15,70,108,.42)"); g.addColorStop(1, "rgba(9,42,74,.78)"); }
     const y0 = suCizgisiY(REF_W / 2) + 10, h = Math.max(60, REF_H - y0);
@@ -4660,7 +4788,7 @@ const SES = (function(){
     for (let i = 0; i < 3; i++){
       const p = (t * 0.13 * firt + i / 3) % 1, uz = 58 * (1 - p), a = Math.sin(Math.min(1, p * 1.15) * PI);
       if (a <= 0.02) continue;
-      const yy = x => suCizgisiY(x) + salinim + uz + Math.sin(x * 0.031 + i * 2.1 + t * 0.5) * 5 * (1 - p * 0.6) + Math.sin(x * 0.093 + i * 4) * 2;
+      const yy = x => suCizgisiY(x) + salinim + uz + kiyiBuk(x, t - 1.2) * 1.5 + Math.sin(x * 0.031 + i * 2.1 + t * 0.5) * 5 * (1 - p * 0.6) + Math.sin(x * 0.093 + i * 4) * 2;
       const kal = 0.9 + 1.7 * p;
       for (const g of [["rgba(20,96,130," + (0.28 * a).toFixed(3) + ")", 2.6, 1.5], ["rgba(240,255,250," + (0.82 * a).toFixed(3) + ")", 0, 1]]){   // uçları incelen köpük parçaları
         c.fillStyle = g[0]; c.beginPath();
@@ -4960,8 +5088,8 @@ const SES = (function(){
   })();
   function suYolu(c, sv, t, salinim){
     c.beginPath();
-    for (let x = 0; x <= REF_W; x += 16){
-      const y = suCizgisiYSeviye(x, sv) + Math.sin(x / 55 + t * 1.3) * 1.8 + salinim;
+    for (let x = 0; x <= REF_W; x += WARP.acik ? 8 : 16){
+      const y = suCizgisiYSeviye(x, sv) + (WARP.acik ? kiyiBuk(x, t) : Math.sin(x / 55 + t * 1.3) * 1.8) + salinim;
       if (x === 0) c.moveTo(x, y); else c.lineTo(x, y);
     }
   }
@@ -5786,7 +5914,7 @@ const SES = (function(){
   // Martılar ve bulut gölgeleri: sahneye canlılık, oyun alanını örtmez
   const MARTILAR = [{hiz: 46, y: 120, faz: 0, boy: 1}, {hiz: 38, y: 90, faz: 2.2, boy: 0.85}, {hiz: 52, y: 610, faz: 4.1, boy: 0.9}];
   function atmosferCiz(c, t){
-    c.globalAlpha = 0.09;
+    c.globalAlpha = WARP.acik ? 0.2 : 0.09;
     for (let i = 0; i < 2; i++){
       const x = ((t * (9 + i * 4) + i * 820) % (REF_W + 700)) - 350;
       spriteKoy(c, bulut, x, 180 + i * 300);
@@ -6120,7 +6248,7 @@ const SES = (function(){
   requestAnimationFrame(dongu);
 
   // Robot test ve teşhis kancaları (M1 ile aynı + sahneDoldur)
-  window.GELGIT_IC = {mgHamle: mgHamle, hamleHazir: mgHamleHazir, hamleKullanildi: () => mgHamleKullanildi, seri: () => mgSeri, zincir: () => mgZincir,
+  window.GELGIT_IC = {hiz: () => suHiz, S: () => S, kaliteAyarla: kaliteAyarla, mgHamle: mgHamle, hamleHazir: mgHamleHazir, hamleKullanildi: () => mgHamleKullanildi, seri: () => mgSeri, zincir: () => mgZincir,
     kam: () => mgKam, giris: () => mgGiris, gorsel: () => ({ara: MG_ARA_VERI, hamle: MG_HAMLE_VERI}), portre: () => MG_PORTRE_VERI, tema: () => temaAdi(), dusmanlar: () => dusmanlar, kuleler: () => kuleler, mermiler: () => mermiler, su: () => suSeviyesi,
     muhafiz: () => muhafiz, bolge: () => bolge, dalga: () => dalga, zemin: zemin3, suY: suY3, MG: MG, mendirekler: () => MENDIREKLER,
     KULE_TIPLERI: KULE_TIPLERI, mgSaldir: mgSaldir, mgDarbe: mgDarbe, mgBitir: mgBitir, mgBasla: mgBasla,
@@ -6128,6 +6256,8 @@ const SES = (function(){
     hazirla: () => { mgBeklemeKalan = 0; mgDugme(); }, nobet: MG_NOBET,
     kaleSeviye: () => kaleSeviye, kaleHasar: () => KALE_KULE.toplamHasar, toplar: () => toplar, TOP: TOP, kaleGuclendir: kaleGuclendir, topAt: (x, y) => topAtesle({x: x, y: y})};
   window.GELGIT_TEST = {
+    warp: function(v){ return v === undefined ? WARP.acik : warpDegistir(!!v); },
+    suSabitle: function(v){ suSeviyesi = v; islakSeviye = v; }, sureOlc: function(f){ const a = performance.now(); f === 'alan' ? (WARP.alan = null, warpAlanlari()) : f === 'katman' ? katmanlariHazirla() : ciz(1); return performance.now() - a; },
     asamaIndeksi: asamaIndeksi,
     gelgiteKalanDalga: gelgiteKalanDalga,
     seviyeler: GELGIT_SEVIYE,
@@ -6458,6 +6588,16 @@ window.addEventListener("mg-bitir", () => {
 });
 window.addEventListener("mg-darbe", () => { yeniden(kareEl, "anim"); clearTimeout(kareEl._z); kareEl._z = setTimeout(() => kareEl.classList.remove("anim"), 260); });
 window.addEventListener("mg-hamle", () => { yeniden(hs, "acik"); clearTimeout(hs._z); hs._z = setTimeout(() => hs.classList.remove("acik"), 1650); });
+})();
+</script>
+<script>// Prototip: bükmeyi açıp kapatan karşılaştırma düğmesi (canlıya taşınmaz)
+(function(){
+const b = document.createElement("button"), L = (tr, en) => (typeof DIL !== "undefined" && DIL === "en" ? en : tr);
+b.id = "warpDugme"; b.type = "button";
+b.style.cssText = "position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:60;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid rgba(243,236,223,.35);background:rgba(14,39,54,.88);color:#f3ecdf;font:600 13px/1.25 Inter,system-ui,sans-serif;text-align:center;cursor:pointer";
+const yaz = () => { const a = GELGIT_TEST.warp(); b.setAttribute("aria-pressed", a); b.innerHTML = L("Bükme", "Warping") + "<br><b style='color:" + (a ? "#7fd6c8" : "#f2c14e") + "'>" + (a ? L("Açık", "On") : L("Kapalı", "Off")) + "</b>"; };
+b.addEventListener("click", e => { e.stopPropagation(); GELGIT_TEST.warp(!GELGIT_TEST.warp()); yaz(); b.blur(); });
+document.body.appendChild(b); yaz(); setInterval(yaz, 1000);
 })();
 </script>
 </body>
