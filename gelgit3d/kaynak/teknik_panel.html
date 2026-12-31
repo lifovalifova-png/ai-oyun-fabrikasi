@@ -1,0 +1,29 @@
+<script>// Prototip: teknikleri tek tek açıp kapatan panel (canlıya taşınmaz)
+(function(){
+const L = (tr, en) => (typeof DIL !== "undefined" && DIL === "en" ? en : tr), T = GELGIT_TEST;
+const AD = {warp: ["Domain warping", "Domain warping"], cimen: ["Bezier çimen", "Bezier grass"], isik: ["Rayleigh ışığı", "Rayleigh light"], vurus: ["Vuruş duraklaması", "Hit stop"],
+  bayrak: ["Kumaş sancak (PBD)", "Cloth banner (PBD)"], bitki: ["L-system bitkiler", "L-system plants"], iz: ["Silah izleri", "Weapon trails"], yansima: ["Su yansıması", "Water reflection"],
+  akil: ["Düşman aklı", "Enemy AI"], balistik: ["Mermi fiziği", "Projectile physics"], kapsama: ["Savunma haritası", "Defense map"]};
+const st = document.createElement("style");
+st.textContent = `#tkDugme,#tkPanel{position:fixed;right:10px;z-index:60;background:rgba(14,39,54,.94);color:#f3ecdf;border:1px solid rgba(243,236,223,.35);border-radius:12px;font:600 13px/1.25 Inter,system-ui,sans-serif}
+#tkDugme{top:50%;transform:translateY(-50%);min-height:44px;padding:6px 12px;cursor:pointer}
+#tkPanel{top:50%;transform:translateY(-50%);width:210px;max-height:calc(100vh - 20px);overflow:auto;padding:8px;box-sizing:border-box}
+#tkPanel[hidden]{display:none}#tkPanel label{display:flex;align-items:center;gap:9px;min-height:34px;padding:0 6px;cursor:pointer}
+#tkPanel input{width:18px;height:18px;accent-color:#6fd1c6;flex:none}#tkPanel .ust{display:flex;gap:6px;position:sticky;top:-8px;background:#0e2736;padding:4px 0}
+#tkPanel button{flex:1;min-height:36px;border-radius:9px;border:1px solid rgba(243,236,223,.3);background:#16384c;color:#f3ecdf;font:inherit;cursor:pointer}
+body.mg-acik #tkDugme,body.mg-acik #tkPanel{display:none}`;
+document.head.appendChild(st);
+const b = document.createElement("button"), p = document.createElement("div"); b.id = "tkDugme"; b.type = "button"; p.id = "tkPanel"; p.hidden = true;
+let dil = null;
+function yaz(){
+  const d = L("tr", "en"), a = T.tk(); b.textContent = L("Teknikler", "Techniques");
+  if (dil !== d){ dil = d; p.innerHTML = "<div class=ust><button type=button data-h=1>" + L("Hepsi", "All") + "</button><button type=button data-h=0>" + L("Hiçbiri", "None") + "</button><button type=button data-k=1>" + L("Kapat", "Close") + "</button></div>" +
+    Object.keys(AD).map(k => "<label><input type=checkbox data-a=" + k + ">" + L(...AD[k]) + "</label>").join(""); }
+  p.querySelectorAll("input").forEach(i => i.checked = a[i.dataset.a]);
+}
+b.addEventListener("click", e => { e.stopPropagation(); yaz(); p.hidden = false; b.hidden = true; b.style.display = "none"; });
+p.addEventListener("click", e => { e.stopPropagation(); const h = e.target.dataset; if (h.k){ p.hidden = true; b.style.display = ""; } else if (h.h !== undefined){ for (const k in AD) if (T.tk()[k] !== !!+h.h) T.tk(k, !!+h.h); yaz(); } });
+p.addEventListener("change", e => { T.tk(e.target.dataset.a, e.target.checked); e.target.blur(); });
+document.body.append(b, p); yaz(); setInterval(yaz, 1500);
+})();
+</script>
