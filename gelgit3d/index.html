@@ -6551,7 +6551,7 @@ const SES = (function(){
     kaleSeviye: () => kaleSeviye, kaleHasar: () => KALE_KULE.toplamHasar, toplar: () => toplar, TOP: TOP, kaleGuclendir: kaleGuclendir, topAt: (x, y) => topAtesle({x: x, y: y})};
   window.GELGIT_TEST = {
     tk: function(ad, v){ if (ad === undefined) return Object.assign({warp: WARP.acik}, TK); return tkAyarla(ad, !!v); }, gunes: function(e){ gunesYuk = e; }, sizintiVer: function(){ return [sizintiKara, sizintiDeniz, dalga, can, altin]; },
-    fizik: function(){ return {mermi: mermiler.length, saplanan: saplanan.length, siper: dusmanlar.filter(d => d.siper > 0).length}; },
+    fizik: function(){ return {donma: donmaSuresi, mermi: mermiler.length, saplanan: saplanan.length, siper: dusmanlar.filter(d => d.siper > 0).length}; },
     warp: function(v){ return v === undefined ? WARP.acik : warpDegistir(!!v); },
     suSabitle: function(v){ suSeviyesi = v; islakSeviye = v; }, sureOlc: function(f){ const a = performance.now(); f === 'alan' ? (WARP.alan = null, warpAlanlari()) : f === 'katman' ? katmanlariHazirla() : ciz(1); return performance.now() - a; },
     asamaIndeksi: asamaIndeksi,

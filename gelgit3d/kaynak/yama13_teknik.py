@@ -64,7 +64,7 @@ rep("      const m = mermiler[i];\n      if (!m.hedef ||","      const m = mermi
 rep("spawnSayac=0;","spawnSayac=0;",s.count("spawnSayac=0;"))
 # savunma haritası
 rep("      c.strokeStyle = renk; c.lineWidth = 3; c.stroke();\n      c.restore();","      const kr = TK.kapsama && kuleler.length ? kapsamaRengi(n.x, n.y) : null;\n      c.strokeStyle = kr ? kr[0] : renk; c.lineWidth = kr && kr[1] ? 4 : 3; c.stroke();\n      c.restore();")
-rep("  window.GELGIT_TEST = {\n","  window.GELGIT_TEST = {\n    tk: function(ad, v){ if (ad === undefined) return Object.assign({warp: WARP.acik}, TK); return tkAyarla(ad, !!v); }, gunes: function(e){ gunesYuk = e; }, sizintiVer: function(){ return [sizintiKara, sizintiDeniz, dalga, can, altin]; },\n    fizik: function(){ return {mermi: mermiler.length, saplanan: saplanan.length, siper: dusmanlar.filter(d => d.siper > 0).length}; },\n")
+rep("  window.GELGIT_TEST = {\n","  window.GELGIT_TEST = {\n    tk: function(ad, v){ if (ad === undefined) return Object.assign({warp: WARP.acik}, TK); return tkAyarla(ad, !!v); }, gunes: function(e){ gunesYuk = e; }, sizintiVer: function(){ return [sizintiKara, sizintiDeniz, dalga, can, altin]; },\n    fizik: function(){ return {donma: donmaSuresi, mermi: mermiler.length, saplanan: saplanan.length, siper: dusmanlar.filter(d => d.siper > 0).length}; },\n")
 # panel
 a=s.index("<script>// Prototip: bükmeyi açıp kapatan"); b=s.index("</script>",a)+9
 s=s[:a]+open(K+'/teknik_panel.html',encoding='utf-8').read().strip()+s[b:]
