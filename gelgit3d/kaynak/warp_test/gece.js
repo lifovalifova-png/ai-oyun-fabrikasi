@@ -1,0 +1,3 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:720},locale:'tr-TR'});p.on('pageerror',x=>console.log('ERR',x.message));await p.goto('http://127.0.0.1:8791/proto/gelgit3d/index.html');await p.waitForTimeout(2000);await p.click('#baslaBtn');
+ await p.evaluate(()=>{const T=GELGIT_TEST;document.getElementById('ipucuGec').click();T.kareKilidi(true);T.bolgeAtla(2);T.ayarla({can:999,altin:3000});for(const [x,y,k] of [[240,180,0],[245,290,3],[330,300,1]])T.dokun(x,y,k);T.sahneDoldur(16);T.ilerlet(.3)});await p.waitForTimeout(200);await p.screenshot({path:'gece2.png'});await b.close()})();

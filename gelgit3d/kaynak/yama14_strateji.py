@@ -90,4 +90,16 @@ rep("  window.GELGIT_TEST = {\n","""  window.GELGIT_TEST = {
     dalgaBak: function(){ const d = sonrakiDalga; return d && {n: d.n, sayim: d.sayim.slice(), ek: d.ek, butce: d.butce}; }, dusmanKoy: function(ad, m, ek){ const tip = DUSMAN_TIPLERI.find(t => t.ad === ad); dusmanEkle({tip: tip, rota: tip.deniz ? DENIZ_YOL : (suSeviyesi < 0.5 ? KARA_KISA : KARA_UZUN), guc: 1, mesafe: m, ek: ek}); return dusmanlar[dusmanlar.length - 1]; }, ziftler: function(){ return ziftler; },
     durumOzeti: function(){ return [simDurum, altin, can, skor, dalga, dusmanlar.map(d => d.mesafe.toFixed(3) + ":" + d.can.toFixed(2)).join()].join("|"); },
 """)
+rep("isik(c, d.x, d.y, 80, 0.32 + (d.fenerParla > 0 ? 0.15 : 0)); }","isik(c, d.x, d.y, 80, 0.32 + (d.fenerParla > 0 ? 0.15 : 0)); }\n        else isik(c, d.x, d.y - 12, d.tip.reis ? 56 : 34, d.tip.agir ? 0.5 : 0.36);      // gece okunurluğu: yürüyen korsan da görünür")
+rep('"1.17-p3 · 01.01.2027"','"1.17-p4 · 01.01.2027"')
+# --- denge (tam sefer botlarıyla ayarlandı) ---
+rep("SEVIYE_TELAFI = 0.22, GUNLUK_ZOR = 1.12;","SEVIYE_TELAFI = 0.22, GUNLUK_ZOR = 1.12;\n  // Tam sefer dengesi: GEC 3. bölgeden sonra bölge başına can çarpanı · ZIRH kalkanlıya ok hasarı · KALEOK sur oku çarpanı (kaleBolge sonrası büyümez) · KALABALIK bölge başına ek korsan · DEVIR sonraki bölgeye geçen altın payı\n  const DNG = {gec: 1.2, zirh: 0.7, kalabalik: 0.05, devir: 0.25, devirUst: 500, kaleOk: 0.5, kaleBolge: 3};")
+rep("Math.pow(1.6, -fark * SEVIYE_TELAFI);","Math.pow(1.6, -fark * SEVIYE_TELAFI) * Math.pow(DNG.gec, Math.max(0, b - 3));")
+rep("KG.okHasar[kaleSeviye] * gucCarpani(Math.max(1, dalga)), renk","KG.okHasar[kaleSeviye] * DNG.kaleOk * gucCarpani(Math.max(1, dalga)) * Math.min(1, zorluk(Math.min(bolge, DNG.kaleBolge)) / zorluk(bolge)), renk")   # kale oku düşman canıyla sınırsız büyümez
+rep("Math.min(600, Math.floor(altin * 0.35 + yatirim * 0.2));","Math.min(DNG.devirUst, Math.floor(altin * DNG.devir + yatirim * 0.2));")
+rep("(n < 2 ? 1 : 1.2));","(n < 2 ? 1 : 1.2) * (1 + DNG.kalabalik * Math.min(6, bolge - 1)));")
+rep('&& !m.siperDel ? SIPER_OK : 1)','&& !m.siperDel ? SIPER_OK : 1) * (m.tur === "ok" && h.tip.agir && !m.siperDel ? DNG.zirh : 1)')
+rep("ayarla: function(a){","ayarla: function(a){ for (const k in DNG) if (a[k] !== undefined) DNG[k] = a[k];")
+rep('const m = [null, L("Çamurdakine','const m = [k.uz === 1 ? null : L("Kalkanlıya −%" + Math.round((1 - DNG.zirh) * 100), "−" + Math.round((1 - DNG.zirh) * 100) + "% vs shields"), L("Çamurdakine')
+rep('return m ? "<dt>" + L("Gelgit", "Tide")','return m ? "<dt>" + (k.tip === KULE_TIPLERI[0] ? L("Zırh", "Armor") : L("Gelgit", "Tide"))')
 open(sys.argv[2],'w',encoding='utf-8').write(s); print("yazıldı",len(s))

@@ -1320,7 +1320,7 @@ function depoYaz(k, v){
   localStorage.setItem(k, v);
   try { if (window.__cgVeri) window.__cgVeri.setItem(k, v); } catch(e){}
 }
-const SURUM = "1.17-p3 · 01.01.2027";
+const SURUM = "1.17-p4 · 01.01.2027";
 const SES = (function(){
   let ac = null, ana = null, gurultu = null, kapali = false, muzikKapali = false, muzikG = null, efektG = null;
   // Ses seviyeleri (0..1): müzik dosyaları efektlerden çok yüksek kaydedildiği için müzik tabanı düşük
@@ -1773,10 +1773,12 @@ const SES = (function(){
   // Bölge başına düşman canı: ilk bölge yumuşak, sonra hızlanarak artar (2. bölge ×1,04 · 4. ×1,6 · 7. ×3)
   // Kule seviyesi artık her turda bir artıyor (eskiden her bölgede); aradaki fark kadar düşman canı yumuşatılır.
   let SEVIYE_TELAFI = 0.22, GUNLUK_ZOR = 1.12;
+  // Tam sefer dengesi: GEC 3. bölgeden sonra bölge başına can çarpanı · ZIRH kalkanlıya ok hasarı · KALEOK sur oku çarpanı (kaleBolge sonrası büyümez) · KALABALIK bölge başına ek korsan · DEVIR sonraki bölgeye geçen altın payı
+  const DNG = {gec: 1.2, zirh: 0.7, kalabalik: 0.05, devir: 0.25, devirUst: 500, kaleOk: 0.5, kaleBolge: 3};
   function zorluk(b){
     if (gunluk) return GUNLUK_ZOR;
     const fark = (b - 1) - Math.floor((b - 1) / 3);
-    return (0.85 + ZORLUK_EGIM * (b - 1) + ZORLUK_KARE * (b - 1) * (b - 1)) * Math.pow(1.6, -fark * SEVIYE_TELAFI);
+    return (0.85 + ZORLUK_EGIM * (b - 1) + ZORLUK_KARE * (b - 1) * (b - 1)) * Math.pow(1.6, -fark * SEVIYE_TELAFI) * Math.pow(DNG.gec, Math.max(0, b - 3));
   }
   // 10 dalga eski 16 dalganın zorluğunu taşıdığı için dalga başına ödül de o oranda yüksektir
   function odulCarpani(b){ return ZR().odul * ODUL_TABAN * (1 + ODUL_EGIM * (b - 1)); }
@@ -2069,7 +2071,7 @@ const SES = (function(){
     const karaRota = kestirme ? KARA_KISA : KARA_UZUN;
     const guc = gucCarpani(n), e = etkinDalga(n);
     const karakter = dalgaKarakteri(n);
-    let karaAdet = Math.round((5 + Math.round(e * 1.6)) * (n < 2 ? 1 : 1.2));   // 2. dalgadan sonra %20 kalabalık (reis dalgası da)
+    let karaAdet = Math.round((5 + Math.round(e * 1.6)) * (n < 2 ? 1 : 1.2) * (1 + DNG.kalabalik * Math.min(6, bolge - 1)));   // 2. dalgadan sonra %20 kalabalık (reis dalgası da)
     let denizAdet = (asamaSeviye >= 0.5 && DENIZ_TIPLERI.length) ? Math.max(2, Math.round(e * 0.6)) : 0;
     // Kalkanlı payı yavaş yavaş artar: 3. dalgada tanışma, sonra %45'e kadar
     let agirOran = (n < 3 || KARA_TIPLERI.length < 2) ? 0 : Math.min(0.45, 0.13 + e * 0.03);
@@ -3016,7 +3018,7 @@ const SES = (function(){
       const h = ad[i % ad.length], ok = [[1122, 232], [1190, 234], [1146, 233]][i], cx = ok[0], cy = ok[1];
       const uz0 = Math.hypot(h.x - cx, h.y - cy) || 1;
       mermiler.push({kule: KALE_KULE, x: cx, y: cy, ox: cx, oy: cy, hedef: h, hiz: 430,
-                     hasar: KG.okHasar[kaleSeviye] * gucCarpani(Math.max(1, dalga)), renk: "#f3ecdf", tur: "ok",
+                     hasar: KG.okHasar[kaleSeviye] * DNG.kaleOk * gucCarpani(Math.max(1, dalga)) * Math.min(1, zorluk(Math.min(bolge, DNG.kaleBolge)) / zorluk(bolge)), renk: "#f3ecdf", tur: "ok",
                      alan: 0, yavaslat: 0, tekneBonus: 1, agirBonus: 1, uz0: uz0, vx: 0, vy: 0});
     }
     SES.cal("ok");
@@ -3242,7 +3244,7 @@ const SES = (function(){
   // Böylece bölge sonunda biriken altın boşa gitmez, yeni haritaya sıfırdan başlamanın sertliği azalır.
   function devirHesapla(){
     let yatirim = 0; for (const k of kuleler) yatirim += k.yatirim || 0;
-    return Math.min(600, Math.floor(altin * 0.35 + yatirim * 0.2));   // %25/400 → %35/600
+    return Math.min(DNG.devirUst, Math.floor(altin * DNG.devir + yatirim * 0.2));   // %25/400 → %35/600
   }
   function bolgeBitti(){
     olcSon(true); if (gunluk) return gunlukSon(true);
@@ -3824,8 +3826,8 @@ const SES = (function(){
     return tx("oz.tek");
   }
   function tepkiSatiri(k){            // kule kartında gelgit tepkisi
-    if (!TK.tepki) return ""; const m = [null, L("Çamurdakine +%30", "+30% vs muddy"), L("Birikintisi ateşle yanar", "Puddles catch fire"), L("Islak korsana −%30", "−30% vs wet pirates"), null, L("Islağı ×1,5 sersemletir", "×1.5 stun if wet")][KULE_TIPLERI.indexOf(k.tip)];
-    return m ? "<dt>" + L("Gelgit", "Tide") + "</dt><dd>" + m + "</dd>" : "";
+    if (!TK.tepki) return ""; const m = [k.uz === 1 ? null : L("Kalkanlıya −%" + Math.round((1 - DNG.zirh) * 100), "−" + Math.round((1 - DNG.zirh) * 100) + "% vs shields"), L("Çamurdakine +%30", "+30% vs muddy"), L("Birikintisi ateşle yanar", "Puddles catch fire"), L("Islak korsana −%30", "−30% vs wet pirates"), null, L("Islağı ×1,5 sersemletir", "×1.5 stun if wet")][KULE_TIPLERI.indexOf(k.tip)];
+    return m ? "<dt>" + (k.tip === KULE_TIPLERI[0] ? L("Zırh", "Armor") : L("Gelgit", "Tide")) + "</dt><dd>" + m + "</dd>" : "";
   }
   function kisaSayi(n){ return n >= 10000 ? sayiBicim((n / 1000).toFixed(0)) + "k" : (n >= 1000 ? sayiBicim((n / 1000).toFixed(1)) + "k" : String(Math.round(n))); }
   const HEDEF_MODLARI = ["ilk", "guclu", "yakin"];
@@ -4238,7 +4240,7 @@ const SES = (function(){
     const hedefler = m.alan ? dusmanlar.filter(x=>mesafe(x,d)<=m.alan) : [d];
     for (const h of hedefler){
       // §6: Mancınık teknelere bonus hasar verir
-      hasarVer(h, m.hasar * (TK.akil && h.siper > 0 && m.tur === "ok" && !m.siperDel ? SIPER_OK : 1) * (m.reisBonus && h.tip.reis ? m.reisBonus : 1) * (m.tur === "gulle" ? gulleCarpani(h) : 1) * ((m.tekneBonus && h.tip.deniz) ? m.tekneBonus : 1) *
+      hasarVer(h, m.hasar * (TK.akil && h.siper > 0 && m.tur === "ok" && !m.siperDel ? SIPER_OK : 1) * (m.tur === "ok" && h.tip.agir && !m.siperDel ? DNG.zirh : 1) * (m.reisBonus && h.tip.reis ? m.reisBonus : 1) * (m.tur === "gulle" ? gulleCarpani(h) : 1) * ((m.tekneBonus && h.tip.deniz) ? m.tekneBonus : 1) *
                   ((m.agirBonus && h.tip.agir) ? m.agirBonus : 1), m.yavaslat, false, m.kule);
     }
     if (m.delici) delicVur(m, d); if (m.tur === "zift") ziftBirak(m.x, m.y, m);
@@ -6508,6 +6510,7 @@ const SES = (function(){
         if (d.yanma > 0) isik(c, d.x, d.y - 6, 40, 0.5);
         else if (d.tip.deniz) isik(c, d.x, d.y - 8, d.tip.reis ? 54 : 30, 0.38);       // kayık feneri
         else if (d.tip.fener){ isik(c, d.x - 11 * (d.yon || 1), d.y - 14, 34, 0.9); isik(c, d.x, d.y, 80, 0.32 + (d.fenerParla > 0 ? 0.15 : 0)); }
+        else isik(c, d.x, d.y - 12, d.tip.reis ? 56 : 34, d.tip.agir ? 0.5 : 0.36);      // gece okunurluğu: yürüyen korsan da görünür
       }
       for (const b of toplar){ const p = Math.min(1, b.yas / TOP.ucus); isik(c, b.x0 + (b.x1 - b.x0) * p, b.y0 + (b.y1 - b.y0) * p - 600 * p * (1 - p), 60, 0.6); }
       for (const p of parcaciklar) if (p.tur === "parlama") isik(c, p.x, p.y, p.boyut * 1.8, 0.8 * (1 - p.yas / p.omur));
@@ -6865,7 +6868,7 @@ const SES = (function(){
       onizlemeSayac(); reisBarGuncelle(); ciz(1);
       DURUM.asama = asama; DURUM.dalga = dalga || 0;
     },
-    ayarla: function(a){ if (a.guc) GUC_TABAN = a.guc; if (a.egim) GUC_EGIM = a.egim; if (a.zorluk != null) ZORLUK_EGIM = a.zorluk; if (a.kare != null) ZORLUK_KARE = a.kare; if (a.telafi != null) SEVIYE_TELAFI = a.telafi; if (a.odulEgim != null) ODUL_EGIM = a.odulEgim; if (a.odulTaban) ODUL_TABAN = a.odulTaban; if (a.buyuk) BUYUK_CARPAN = a.buyuk; if (a.seriAltin != null) SERI_ALTIN = a.seriAltin; if (a.odul) ODUL_CARPAN = a.odul;
+    ayarla: function(a){ for (const k in DNG) if (a[k] !== undefined) DNG[k] = a[k]; if (a.guc) GUC_TABAN = a.guc; if (a.egim) GUC_EGIM = a.egim; if (a.zorluk != null) ZORLUK_EGIM = a.zorluk; if (a.kare != null) ZORLUK_KARE = a.kare; if (a.telafi != null) SEVIYE_TELAFI = a.telafi; if (a.odulEgim != null) ODUL_EGIM = a.odulEgim; if (a.odulTaban) ODUL_TABAN = a.odulTaban; if (a.buyuk) BUYUK_CARPAN = a.buyuk; if (a.seriAltin != null) SERI_ALTIN = a.seriAltin; if (a.odul) ODUL_CARPAN = a.odul;
                          if (a.topHasar) TOP.hasar = a.topHasar; if (a.can) can = a.can; if (a.altin) { altin = a.altin; hudGuncelle(); } return true; },
     rotaOrnek: function(adim){
       const al = (r) => { const o = []; for (let m = 0; m < r.toplam; m += (adim || 20)) { const n = rotaNoktasi(r, m); o.push([n.x, n.y]); } return o; };
