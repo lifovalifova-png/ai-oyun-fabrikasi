@@ -57,6 +57,6 @@ rep("const yy = x => suCizgisiY(x) + salinim + uz + ","const yy = x => suCizgisi
 # bulut
 rep("    bulut = bulutOlustur();","    bulut = WARP.acik ? warpBulut() : bulutOlustur();")
 rep("  function atmosferCiz(c, t){\n    c.globalAlpha = 0.09;","  function atmosferCiz(c, t){\n    c.globalAlpha = WARP.acik ? 0.2 : 0.09;")
-rep("  window.GELGIT_TEST = {\n","  window.GELGIT_TEST = {\n    warp: function(v){ return v === undefined ? WARP.acik : warpDegistir(!!v); },\n    suSabitle: function(v){ suSeviyesi = v; islakSeviye = v; }, sureOlc: function(f){ const a = performance.now(); f === 'alan' ? (WARP.alan = null, warpAlanlari()) : f === 'katman' ? katmanlariHazirla() : ciz(1); return performance.now() - a; },\n")
+rep("  window.GELGIT_TEST = {\n","  window.GELGIT_TEST = {\n    warp: function(v){ return v === undefined ? WARP.acik : warpDegistir(!!v); },\n    suSabitle: function(v){ suSeviyesi = suHedef = v; islakSeviye = v; gecisKalan = 0; }, sureOlc: function(f){ const a = performance.now(); f === 'alan' ? (WARP.alan = null, warpAlanlari()) : f === 'katman' ? katmanlariHazirla() : ciz(1); return performance.now() - a; },\n")
 i=s.rindex("</body>"); s=s[:i]+open(K+'/warp_dugme.html',encoding='utf-8').read()+s[i:]
 open(sys.argv[2],'w',encoding='utf-8').write(s); print("yazıldı",len(s))
