@@ -1,0 +1,13 @@
+const { chromium } = require('playwright');const U='http://127.0.0.1:8791/ai-oyun-fabrikasi/gelgit-yonetim/index.html';
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:1360,height:800},locale:'tr-TR'});const p=await c.newPage();let er=0;p.on('pageerror',x=>{er++;console.log('ERR',x.message,x.stack.split('\n')[1])});
+ await p.goto(U);await p.waitForSelector('.ayar');await p.waitForTimeout(800);console.log('durum',await p.innerText('#durum'));
+ await p.fill('#s_dusmanCan','130');await p.fill('#s_dusmanHiz','999');await p.click('#sekme button[data-g=Kuleler]');await p.fill('#s_kule0Fiyat','80');
+ const f=()=>p.frames().find(f=>f.url().includes('deneme=1'));
+ console.log('oyunda',await f().evaluate(()=>{const l=GELGIT_AYAR.liste();return [l.dusmanCan.deger,l.dusmanHiz.deger,l.kule0Fiyat.deger].join()}),await p.innerText('#durum'));
+ await p.click('#yeniden');await p.waitForTimeout(3500);console.log('yeniden',await f().evaluate(()=>[GELGIT_TEST.asama(),GELGIT_AYAR.liste().kule0Fiyat.deger].join()));await p.screenshot({path:'pn1.png'});
+ await p.click('#yayin');await p.waitForTimeout(200);console.log(await p.inputValue('#metin'));await p.screenshot({path:'pn2.png'});
+ const m=await p.inputValue('#metin');await p.route('**/denge.json*',r=>r.fulfill({body:m,contentType:'application/json'}));await p.click('#denetle');await p.waitForTimeout(500);console.log(await p.innerText('#denetle'));await p.click('#kapat');console.log(await p.innerText('#durum'));
+ await p.unroute('**/denge.json*');await p.reload();await p.waitForSelector('.ayar');await p.waitForTimeout(500);console.log('taslak kaldi',await p.innerText('#durum'));
+ const t=Date.now();await p.click('#botla');await p.waitForFunction(()=>document.getElementById('botla').textContent==='Botla ölç',null,{timeout:420000});console.log('bot sn',(Date.now()-t)/1000|0,(await p.innerText('#bot')).replace(/\n/g,' | '));await p.screenshot({path:'pn3.png'});
+ await p.setViewportSize({width:390,height:800});await p.waitForTimeout(400);await p.screenshot({path:'pn4.png'});console.log('tasma',await p.evaluate(()=>document.documentElement.scrollWidth));
+ console.log('hata',er);await b.close()})();
