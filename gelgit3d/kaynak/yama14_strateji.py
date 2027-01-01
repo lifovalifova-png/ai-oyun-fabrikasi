@@ -83,7 +83,7 @@ rep("  #kmKapat{position:absolute;","""  #kmUz{display:grid;grid-template-column
   #kmUz button{font:inherit;color:var(--kirec);text-align:left;padding:7px 8px;border-radius:10px;border:1.5px solid #4f8fce;background:rgba(47,111,179,.25);cursor:pointer;min-height:44px;}
   #kmUz button.uz1{border-color:#d86a6a;background:rgba(178,58,58,.25);} #kmUz button:disabled{opacity:.5;cursor:default;}
   #kmUz b{display:block;font-size:13px;line-height:1.2;} #kmUz span{font-size:11.5px;line-height:1.3;opacity:.9;}
-  #kmBaslik{padding-right:24px;} #kmBaslik small{display:inline-block;} #kuleMenu.uz-acik #kmIstat{display:none;} @media (max-height:480px){#menuOverlay p[data-i18n^="oyun.ipucu"]{display:none;}} .menu-alt{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px;}
+  #kmBaslik{padding-right:24px;} #kmBaslik small{display:inline-block;} #kuleMenu.uz-acik #kmIstat{display:none;} @media (max-height:600px){#menuOverlay p[data-i18n^="oyun.ipucu"]{display:none;}} .menu-alt{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px;}
   #kmKapat{position:absolute;""")
 rep("  window.GELGIT_TEST = {\n","""  window.GELGIT_TEST = {
     tohum: function(t){ if (t !== undefined) tohumla(t); return simTohum; }, gunluk: function(g){ gunlukBasla(g); return gunluk; }, uzSec: function(i, u){ return uzSec(kuleler[i], u); }, olcum: function(){ return OLCUM; }, gunlukZor: function(z){ GUNLUK_ZOR = z; }, asama: function(){ return asama; },
