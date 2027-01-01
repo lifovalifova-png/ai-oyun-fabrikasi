@@ -23,7 +23,7 @@ from google.genai import errors as genai_errors
 
 def gemini_cagir(client, model, contents):
     """Gemini çağrısı. `model` tek ad ya da sıralı liste olabilir (v3).
-    Her model için: geçici yoğunlukta (503/500/429) ya da boş yanıtta kısa bekleyip 1 kez daha dener;
+    Her model için: geçici yoğunlukta ya da zaman aşımında (429/500/502/503/504) ya da boş yanıtta kısa bekleyip 1 kez daha dener;
     model bulunamazsa (404) ya da günlük kota bittiyse (429 tekrarı) LİSTEDEKİ SONRAKİ MODELE geçer.
     Böylece ücretsiz katmanda bir modelin günlük hakkı bitince fabrika durmaz."""
     modeller = [model] if isinstance(model, str) else [m for m in model if m]
@@ -47,7 +47,7 @@ def gemini_cagir(client, model, contents):
                 if kod in (400, 404):
                     print(f"⚠️ {m} kullanılamıyor ({kod}), sonraki modele geçiliyor.")
                     break                      # bu model yok/desteklenmiyor → sonraki model
-                if kod not in (429, 500, 503):
+                if kod not in (429, 500, 502, 503, 504):   # 504 DEADLINE_EXCEEDED da geçicidir
                     raise                      # kalıcı hata (yanlış anahtar vb.)
             except Exception as e:
                 # Ağ zaman aşımı (yanıt hiç gelmedi): kısa bekleyip yeniden dene, sonra sonraki model
